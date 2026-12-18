@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Practice Family Feud</title>
+<meta name="claude:search" content="A practice copy of a Family Feud party game for testing, with everyday survey questions. Two families guess the top survey answers on a festive board, the host reveals answers, gives strikes and steals and awards points, with double and triple rounds and a Fast Money finale. Every question is editable. Similar to the TV game show Family Feud.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,900&family=Rubik:wght@800&family=Shrikhand&family=Oswald:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<!--
+  =====================================================================
+  CHRISTMAS FAMILY FEUD: single-file game, ready for GitHub Pages.
+
+  CHANGE THE SURVEYS (two ways):
+   1. In the game: click "Edit questions". Changes save in that browser.
+      Use Copy/Paste or Export/Import to move them to another computer.
+   2. For everyone who opens your site: edit DEFAULT_GAME in the
+      <script> near the bottom of this file.
+
+  HOST CONTROLS (main game)
+   Click a tile or press 1-8   reveal that answer (click again to hide)
+   X                           strike (buzzer + big red X)
+   Award buttons               give the round's bank to a family
+   Click a family's score      set it by hand (fix mistakes)
+
+  FAST MONEY
+   Type what each player says, press Reveal, and the game looks up the
+   points. Click any points box to change it by hand.
+  =====================================================================
+-->
+<style>
+  :root{
+    --night:#0a1626; --night2:#13263f;
+    --green:#0f5a37; --green-hi:#17784b; --green-dark:#08331f;
+    --red:#b8222e; --red-dark:#7d1620;
+    --gold:#f6cd61; --white:#fffdf7; --muted:#b9c6d6; --cream:#fff6dd;
+  }
+  *{box-sizing:border-box;min-width:0}
+  html,body{margin:0;height:100%}
+  body{font-family:Inter,system-ui,sans-serif;color:var(--white);background:radial-gradient(ellipse at top,var(--night2),var(--night) 70%);overflow-x:hidden}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  #snow{position:fixed;inset:0;pointer-events:none;z-index:3}
+  .drift{position:fixed;left:0;right:0;bottom:0;height:44px;pointer-events:none;z-index:3;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0 60V34c70-16 140-22 230-10s160 20 250 4 190-30 290-16 160 24 250 14 120-18 180-20V60z' fill='%23dfeaf7'/%3E%3Cpath d='M0 60V44c90-10 180-12 280-2s190 12 290-2 200-20 300-8 200 14 330 4V60z' fill='%23ffffff'/%3E%3C/svg%3E") bottom/100% 100% no-repeat;
+    filter:drop-shadow(0 -4px 10px rgba(255,255,255,.18))}
+  #app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;padding-bottom:40px}
+
+  header{display:flex;align-items:center;gap:12px;padding:10px 18px;flex-wrap:wrap}
+  /* logo: retro marquee sign with chasing bulbs, sunburst and holly */
+  .logo{flex:1;margin:0;display:flex;align-items:center;line-height:1;padding:8px 0 6px 14px}
+  .marq{position:relative;display:inline-flex;flex-direction:column;align-items:center;padding:14px 30px 16px;border-radius:16px;
+    background:repeating-conic-gradient(from -90deg at 50% 115%,#a01c29 0deg 7deg,#86151f 7deg 14deg);
+    border:3px solid var(--gold);box-shadow:0 0 0 4px #5c0f17,0 0 0 6px rgba(246,205,97,.5),0 10px 30px rgba(184,34,46,.45),inset 0 0 24px rgba(0,0,0,.45)}
+  .logo-top{position:relative;z-index:1;font:italic 900 clamp(.95rem,1.7vw,1.35rem)/1 Fraunces,Georgia,serif;letter-spacing:.04em;color:var(--gold);
+    text-shadow:0 1px 0 #5c0f17,0 0 10px rgba(246,205,97,.5);margin-bottom:2px}
+  .logo-main{position:relative;z-index:1;font:400 clamp(1.7rem,3.6vw,2.9rem)/1.05 Shrikhand,Georgia,serif;color:#fff3d6;white-space:nowrap;
+    text-shadow:2px 2px 0 #e23b48,4px 4px 0 #17784b,6px 6px 0 #0b2a18,0 0 22px rgba(255,236,170,.35)}
+  @media (max-width:640px){.logo{flex:1 1 100%;justify-content:center;padding-left:0}.hdr-btns{width:100%;justify-content:center}.marq{padding:12px 24px 14px}}
+  #app:has(#game.active) .logo-main,#app:has(#fast.active) .logo-main{font-size:clamp(1.3rem,2.5vw,2.1rem)}
+  #app:has(#game.active) .marq,#app:has(#fast.active) .marq{padding:10px 24px 12px}
+  #app:has(#game.active) header{padding-block:6px}
+  .bulbs{position:absolute;inset:0;pointer-events:none}
+  .bulbs i{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#fff6cf;
+    box-shadow:0 0 6px 2px rgba(255,214,102,.9);animation:chase 1s linear infinite}
+  .bulbs i.p1{animation-delay:-.333s} .bulbs i.p2{animation-delay:-.667s}
+  @keyframes chase{0%,30%{opacity:1}36%,100%{opacity:.22;box-shadow:none}}
+  .holly{position:absolute;z-index:2;width:clamp(34px,3.6vw,48px);pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.45))}
+  .holly.hl{left:-18px;bottom:-14px;transform:rotate(-18deg)}
+  .holly.hr{right:-18px;top:-14px;transform:rotate(162deg)}
+  .hdr-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{font:600 .95rem Inter,sans-serif;color:var(--white);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:9px 15px;cursor:pointer;transition:background .15s,transform .1s}
+  .btn:hover{background:rgba(255,255,255,.16)}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--red);border-color:#e05560}
+  .btn.primary:hover{background:#cf2d3a}
+  .btn.gold{background:var(--gold);color:#3b2500;border-color:#ffe39b}
+  .btn.green{background:var(--green-hi);border-color:#3fa874}
+  .btn.ghost{background:transparent}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn[hidden]{display:none}
+  .pulse{animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(246,205,97,.7)}50%{box-shadow:0 0 0 10px rgba(246,205,97,0)}}
+  @keyframes zoom{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+  kbd{font:600 .7rem Inter,sans-serif;background:rgba(0,0,0,.35);border-radius:4px;padding:2px 5px;margin-left:6px;opacity:.85}
+  input,select,textarea{font:1rem Inter,sans-serif;color:var(--white);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:9px 11px;width:100%}
+  select option{color:#000}
+  input:focus,select:focus,textarea:focus,.btn:focus-visible,.tile:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .screen{display:none;flex:1}
+  .screen.active{display:flex}
+  .hint{color:var(--muted);margin:10px 0 0;min-height:1.3em}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="drift" aria-hidden="true"></div>
+
+<div id="app">
+  <header>
+    <h1 id="gameTitle" class="logo" aria-label="Practice Family Feud"><span class="marq"><span class="logo-top">Practice</span><span class="logo-main">Family Feud</span></span></h1>
+    <div class="hdr-btns">
+      <button class="btn gold" id="btnFM" hidden>💰 Fast Money</button>
+      <button class="btn" id="btnMain" hidden>↩ Main game</button>
+      <button class="btn" id="btnIntro" hidden>🎵 Play intro music</button>
+      <button class="btn" id="btnEdit">✏️ Edit questions</button>
+      <button class="btn" id="btnNew" hidden>New game</button>
+      <button class="btn" id="btnSound" title="Sound on/off">🔊</button>
+      <button class="btn" id="btnFs" title="Full screen">⛶</button>
+    </div>
+  </header>
+
+  <!-- ================= SETUP ================= -->
+  <style>
+    #setup{align-items:center;justify-content:center;padding:20px 20px max(20px,24vh)}
+    #setup .panel{position:relative;z-index:1}
+    /* winter scene standing in the snowdrift (home screen only) */
+    .scene{position:fixed;left:0;right:0;bottom:24px;height:min(32vh,280px);display:flex;justify-content:space-between;align-items:flex-end;padding:0 1.5vw;pointer-events:none;z-index:0}
+    .scene .grp{display:flex;align-items:flex-end;gap:.6vw;height:100%}
+    .scene svg{width:auto;overflow:visible;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+    .scene .orn{animation:orn 2.2s ease-in-out infinite}
+    .scene .orn:nth-of-type(3n){animation-delay:-.7s} .scene .orn:nth-of-type(3n+1){animation-delay:-1.4s}
+    @keyframes orn{0%,100%{opacity:1}50%{opacity:.45}}
+    .scene .star{animation:starglow 2.6s ease-in-out infinite;transform-origin:50px 10px}
+    @keyframes starglow{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+    .scene .wave{transform-origin:69px 70px;animation:wave 1.4s ease-in-out infinite}
+    @keyframes wave{0%,100%{transform:rotate(6deg)}50%{transform:rotate(-22deg)}}
+    @media (max-width:800px){.scene .opt{display:none}.scene{height:min(22vh,180px)}}
+    /* the dog */
+    .dog{position:absolute;left:0;bottom:0;width:clamp(78px,8.5vw,124px);z-index:2;will-change:transform}
+    .dog-flip{transform-origin:50% 50%}
+    .dog svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 4px 5px rgba(0,0,0,.35))}
+    .dog .leg,.dog .ear,.dog .tail{transform-box:fill-box}
+    .dog .leg{transform-origin:50% 8%}
+    .dog .tail{transform-origin:100% 100%;animation:wag .22s ease-in-out infinite alternate}
+    .dog .ear{transform-origin:70% 10%}
+    .dog.run .lb1,.dog.run .lf2{animation:gal .3s ease-in-out infinite alternate}
+    .dog.run .lb2,.dog.run .lf1{animation:gal .3s ease-in-out -.15s infinite alternate}
+    .dog.run .bod{animation:bob .15s ease-in-out infinite alternate}
+    .dog.run .ear{animation:flap .3s ease-in-out infinite alternate}
+    .dog.air .lf1,.dog.air .lf2{transform:rotate(-55deg)}
+    .dog.air .lb1,.dog.air .lb2{transform:rotate(50deg)}
+    @keyframes gal{from{transform:rotate(30deg)}to{transform:rotate(-30deg)}}
+    @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-2.5px)}}
+    @keyframes wag{from{transform:rotate(-14deg)}to{transform:rotate(22deg)}}
+    @keyframes flap{from{transform:rotate(-8deg)}to{transform:rotate(14deg)}}
+    .bark{position:absolute;bottom:92%;left:50%;transform:translateX(-50%);background:#fff;color:#7d1620;font:800 .9rem Rubik,sans-serif;padding:4px 10px;border-radius:12px;white-space:nowrap;animation:zoom .2s ease-out;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+    .bark::after{content:"";position:absolute;top:100%;left:50%;margin-left:-5px;border:5px solid transparent;border-top-color:#fff}
+    .puff{position:absolute;border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,.8);animation:puff .7s ease-out forwards;z-index:3}
+    @keyframes puff{to{transform:translate(var(--dx),var(--dy)) scale(.4);opacity:0}}
+    .panel{background:rgba(4,12,22,.72);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:28px;width:min(520px,100%);backdrop-filter:blur(4px)}
+    .panel h2{margin:0 0 18px;font-family:Oswald,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--gold)}
+    .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;font-size:.9rem;color:var(--muted)}
+    .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+    #setup .panel{width:min(640px,100%)}
+    .fams{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+    .fams textarea{resize:vertical;min-height:110px;font-size:.95rem}
+    @media (max-width:560px){.fams{grid-template-columns:1fr}}
+  </style>
+  <section id="setup" class="screen">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      <linearGradient id="gTree" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a9d5c"/><stop offset="1" stop-color="#0d5a33"/></linearGradient>
+      <linearGradient id="gTree2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1c7a46"/><stop offset=".55" stop-color="#23915a"/><stop offset="1" stop-color="#0f5e36"/></linearGradient>
+      <radialGradient id="gSnow" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#eef4fb"/><stop offset="1" stop-color="#c7d9ee"/></radialGradient>
+    </defs></svg>
+    <div class="scene" id="scene" aria-hidden="true"></div>
+    <div class="panel">
+      <h2>🎄 Survey says…</h2>
+      <div class="fams">
+        <div><label class="field">Family 1 name<input id="nameA" maxlength="24" placeholder="The Elves"></label>
+          <label class="field">Players, in face-off order<textarea id="playersA" rows="5" placeholder="One name per line&#10;Sarah&#10;Mike&#10;…"></textarea></label></div>
+        <div><label class="field">Family 2 name<input id="nameB" maxlength="24" placeholder="The Reindeer"></label>
+          <label class="field">Players, in face-off order<textarea id="playersB" rows="5" placeholder="One name per line&#10;Jess&#10;Tony&#10;…"></textarea></label></div>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="btnStart">Start game 🎁</button>
+        <button class="btn" id="btnResume" hidden>Resume saved game</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MAIN GAME ================= -->
+  <style>
+    #game{flex-direction:column;gap:10px;padding:0 14px 8px;align-items:center;min-height:0}
+    #app:has(#game.active){height:100vh}
+    @media (max-height:620px),(max-width:700px){#app:has(#game.active){height:auto}}
+    .topbar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;width:min(1200px,100%);align-items:stretch}
+    .fam{background:rgba(4,12,22,.78);border:2px solid rgba(255,255,255,.15);border-radius:14px;padding:8px 14px;cursor:pointer;color:var(--white);text-align:center;transition:border-color .2s,box-shadow .2s}
+    .fam.a{border-top:5px solid var(--red)} .fam.b{border-top:5px solid var(--green-hi)}
+    .fam.won{border-color:var(--gold);box-shadow:0 0 24px rgba(246,205,97,.45)}
+    .fam.ctrl{border-color:var(--gold)}
+    .fam-tag{display:block;min-height:1.25em;font:700 .8rem Oswald,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .fam-tag.steal{color:#ff9b9b}
+    .phase{width:min(1200px,100%);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;min-height:58px;padding:8px 14px;text-align:center;
+      background:rgba(4,12,22,.85);border:2px solid rgba(246,205,97,.55);border-radius:14px}
+    .phase.steal{border-color:var(--red);box-shadow:0 0 26px rgba(226,70,79,.4)}
+    .ph-tag{font:800 .95rem Rubik,sans-serif;text-transform:uppercase;letter-spacing:.06em;background:var(--gold);color:#3b2500;border-radius:999px;padding:5px 13px}
+    .ph-tag.steal{background:var(--red);color:#fff;animation:pulse 1.2s infinite}
+    .ph-msg{font:700 clamp(1rem,2.1vw,1.55rem)/1.2 Oswald,sans-serif}
+    .ph-msg small{color:var(--muted);font:600 .85rem Inter,sans-serif;margin-left:4px}
+    .ph-msg .vs{color:var(--gold);font:800 1.05rem Rubik,sans-serif;margin:0 10px}
+    .ph-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+    .fam-name{display:block;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .fam-score{display:block;font:700 clamp(1.8rem,4vw,3.2rem)/1.1 Oswald,sans-serif}
+    .bank{min-width:150px;text-align:center;background:linear-gradient(180deg,var(--red),var(--red-dark));border:3px solid var(--gold);border-radius:14px;padding:6px 18px}
+    .bank-label{font:700 .8rem Oswald,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+    .bank-val{font:700 clamp(2rem,4.5vw,3.6rem)/1 Oswald,sans-serif;text-shadow:3px 3px 0 rgba(0,0,0,.4)}
+    .mult{font:700 .85rem Oswald,sans-serif;color:var(--gold);letter-spacing:.06em;text-transform:uppercase;min-height:1.1em}
+    .question{width:min(1200px,100%);text-align:center;font:700 clamp(1.2rem,2.6vw,2.2rem)/1.25 Oswald,sans-serif;text-transform:uppercase;letter-spacing:.02em;text-shadow:2px 2px 0 rgba(0,0,0,.5);padding:4px 10px}
+    .round-label{font:600 .85rem Inter,sans-serif;color:var(--muted);text-transform:none;letter-spacing:0;display:block;margin-bottom:2px}
+    .board-frame{width:min(1200px,100%);flex:1;min-height:0;display:flex;background:#020a06;border:4px solid var(--gold);border-radius:18px;padding:10px;box-shadow:0 10px 40px rgba(0,0,0,.5),inset 0 0 30px rgba(246,205,97,.12)}
+    .answers{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;gap:8px;min-height:0}
+    .tile{position:relative;display:flex;align-items:center;justify-content:center;border:none;border-radius:10px;cursor:pointer;min-height:34px;padding:0;perspective:800px;background:none;color:inherit}
+    .tile .face{position:absolute;inset:0;border-radius:10px;display:flex;align-items:center;backface-visibility:hidden;transition:transform .5s cubic-bezier(.4,1.4,.5,1)}
+    .tile .front{justify-content:center;background:linear-gradient(180deg,var(--green-hi),var(--green));border:2px solid rgba(255,255,255,.15)}
+    .tile .num{height:min(82%,58px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:var(--green-dark);border:3px solid var(--gold);font:700 clamp(1.2rem,2.4vw,1.9rem) Oswald,sans-serif;color:var(--gold)}
+    .tile .back{transform:rotateX(180deg);background:linear-gradient(180deg,#fffaf0,var(--cream));color:#3a0c10;border:2px solid var(--gold);justify-content:space-between}
+    .tile .ans{flex:1;padding:0 14px;text-align:left;font:700 clamp(1rem,2.3vw,1.9rem)/1.1 Oswald,sans-serif;text-transform:uppercase}
+    .tile .pts{align-self:stretch;display:grid;place-items:center;min-width:clamp(54px,7vw,90px);background:var(--red);color:#fff;font:700 clamp(1.2rem,2.6vw,2.2rem) Oswald,sans-serif;border-radius:0 8px 8px 0}
+    .tile.open .front{transform:rotateX(-180deg)}
+    .tile.open .back{transform:rotateX(0)}
+    .tile.empty{background:rgba(255,255,255,.03);border:2px dashed rgba(255,255,255,.08);cursor:default}
+    .strikes{display:flex;gap:10px;justify-content:center;min-height:44px;align-items:center}
+    .x{font:700 2rem/1 Oswald,sans-serif;color:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.12);border-radius:10px;width:48px;height:44px;display:grid;place-items:center}
+    .x.on{color:var(--red);border-color:var(--red);background:rgba(0,0,0,.35);text-shadow:0 0 12px rgba(226,70,79,.6)}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:min(1200px,100%)}
+    .bigx{position:fixed;inset:0;z-index:70;display:flex;gap:3vw;align-items:center;justify-content:center;pointer-events:none;background:rgba(0,0,0,.35)}
+    .bigx[hidden]{display:none}
+    .bigx span{font:700 clamp(8rem,28vw,22rem)/1 Oswald,sans-serif;color:var(--red);-webkit-text-stroke:6px #fff;text-shadow:0 0 50px rgba(226,70,79,.8);animation:xpop .35s cubic-bezier(.2,1.6,.4,1)}
+    @keyframes xpop{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+    @media (max-width:700px){.answers{grid-template-columns:1fr;grid-auto-flow:row}.topbar{grid-template-columns:1fr 1fr}.bank{grid-column:span 2;order:-1}}
+  </style>
+  <section id="game" class="screen">
+    <div class="topbar">
+      <button class="fam a" id="famA" data-t="0" title="Click to change this score"><span class="fam-name"></span><span class="fam-score"></span><span class="fam-tag"></span></button>
+      <div class="bank"><div class="bank-label">Round bank</div><div class="bank-val" id="bankVal">0</div><div class="mult" id="multLabel"></div></div>
+      <button class="fam b" id="famB" data-t="1" title="Click to change this score"><span class="fam-name"></span><span class="fam-score"></span><span class="fam-tag"></span></button>
+    </div>
+    <div class="question" id="question"></div>
+    <div class="phase" id="phase"></div>
+    <div class="board-frame"><div class="answers" id="answers"></div></div>
+    <div class="strikes" id="strikes"></div>
+    <div class="controls" id="controls"></div>
+  </section>
+
+  <!-- ================= FAST MONEY ================= -->
+  <style>
+    #fast{flex-direction:column;align-items:center;gap:14px;padding:0 14px 24px}
+    .fm-top{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;width:min(1100px,100%)}
+    .fm-total{background:linear-gradient(180deg,var(--red),var(--red-dark));border:3px solid var(--gold);border-radius:14px;padding:6px 22px;text-align:center}
+    .fm-total b{display:block;font:700 clamp(2rem,4.5vw,3.4rem)/1 Oswald,sans-serif}
+    .fm-timer{font:700 clamp(2rem,4.5vw,3.4rem) Oswald,sans-serif;color:var(--gold);min-width:110px;text-align:center}
+    .fm-timer.done{color:#ff9b9b}
+    .fm-board{width:min(1100px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 18px;background:#020a06;border:4px solid var(--gold);border-radius:18px;padding:12px}
+    .fm-cell{display:flex;min-height:56px;border-radius:8px;overflow:hidden;background:linear-gradient(180deg,var(--green-hi),var(--green));border:2px solid rgba(255,255,255,.12)}
+    .fm-cell .t{flex:1;display:flex;align-items:center;padding:0 14px;font:700 clamp(1rem,2.1vw,1.6rem) Oswald,sans-serif;text-transform:uppercase}
+    .fm-cell .p{min-width:clamp(54px,7vw,84px);display:grid;place-items:center;background:var(--green-dark);color:var(--gold);font:700 clamp(1.1rem,2.3vw,1.8rem) Oswald,sans-serif;border:none;cursor:pointer}
+    .fm-cell.shown{background:linear-gradient(180deg,#fffaf0,var(--cream));color:#3a0c10;animation:zoom .3s ease-out}
+    .fm-cell.shown .p{background:var(--red);color:#fff}
+    .fm-board.hide1 .fm-cell.c0 .t,.fm-board.hide1 .fm-cell.c0 .p{visibility:hidden}
+    .fm-head{font:700 1rem Oswald,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);text-align:center}
+    .fm-win{font:700 clamp(1.6rem,4vw,3rem) Oswald,sans-serif;color:var(--gold);text-align:center;text-shadow:3px 3px 0 var(--red-dark);animation:xpop .5s}
+    .fm-host{width:min(1100px,100%);background:rgba(4,12,22,.8);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px}
+    .fm-host h3{margin:0 0 10px;font-family:Oswald,sans-serif;color:var(--gold);text-transform:uppercase;letter-spacing:.05em}
+    .fm-q{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)}
+    .fm-q .qt{font-weight:600}
+    .fm-in{display:flex;gap:6px}
+    .fm-in .btn{padding:8px 10px;flex:none}
+    @media (max-width:760px){.fm-q{grid-template-columns:1fr}}
+  </style>
+  <section id="fast" class="screen">
+    <div class="fm-top">
+      <div class="fm-total"><span class="bank-label">Total</span><b id="fmTotal">0</b></div>
+      <div class="fm-timer" id="fmTimer">0:20</div>
+      <button class="btn" data-fm="t20">⏱ 20 s</button>
+      <button class="btn" data-fm="t25">⏱ 25 s</button>
+      <button class="btn" data-fm="tstop">Stop</button>
+      <button class="btn" data-fm="dup">🔁 Duplicate buzz</button>
+      <button class="btn" data-fm="hide" id="fmHideBtn">🙈 Hide player 1</button>
+      <button class="btn ghost" data-fm="reset">Reset Fast Money</button>
+    </div>
+    <div id="fmWin"></div>
+    <div class="fm-board" id="fmBoard"></div>
+    <div class="fm-host">
+      <h3>Host: type each answer, then press Reveal</h3>
+      <div id="fmHost"></div>
+      <p class="hint">Points are looked up from the survey. If an answer should count but scores 0, click its points box on the board to set it by hand. Goal: 200 points.</p>
+    </div>
+  </section>
+
+  <!-- ================= EDITOR ================= -->
+  <style>
+    #editor{flex-direction:column;padding:0 18px 40px;gap:16px}
+    .ed-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+    .ed-card{background:rgba(4,12,22,.78);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px}
+    .ed-card h3{margin:0 0 10px;font-family:Oswald,sans-serif;color:var(--gold);text-transform:uppercase;letter-spacing:.05em;display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .ed-card textarea{resize:vertical;min-height:54px;margin-bottom:8px}
+    .ed-ans{display:grid;grid-template-columns:24px minmax(0,1fr) 76px;gap:6px;align-items:center;margin-bottom:6px}
+    .ed-ans span{color:var(--muted);font:700 .9rem Oswald,sans-serif;text-align:center}
+    .ed-ans input{padding:7px 9px;font-size:.92rem}
+    .ed-meta{display:flex;gap:8px;align-items:center;margin-bottom:8px;color:var(--muted);font-size:.9rem}
+    .ed-meta select{width:auto}
+    .ed-sec{margin:8px 0 0;font:700 1.4rem Oswald,sans-serif;color:var(--white);text-transform:uppercase;letter-spacing:.05em}
+    .ed-tip{color:var(--muted);font-size:.9rem;margin:0;line-height:1.5}
+    .ed-sum{font:600 .8rem Inter,sans-serif;color:var(--muted)}
+    .ed-actions{position:sticky;bottom:0;display:flex;gap:10px;flex-wrap:wrap;padding:12px;background:rgba(4,12,22,.95);border:1px solid rgba(255,255,255,.14);border-radius:14px}
+    .ed-actions .spacer{flex:1}
+  </style>
+  <section id="editor" class="screen"></section>
+</div>
+
+<!-- ================= OVERLAYS ================= -->
+<style>
+  .overlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:4vh 4vw;background:radial-gradient(ellipse at center,var(--green-hi),var(--green-dark) 80%);animation:zoom .25s ease-out;overflow:auto}
+  .overlay[hidden]{display:none}
+  #ov{width:min(900px,100%);text-align:center}
+  .big-title{font:700 clamp(2.4rem,7vw,5.5rem)/1.05 Oswald,sans-serif;text-transform:uppercase;color:var(--gold);text-shadow:5px 5px 0 var(--red-dark),0 0 40px rgba(246,205,97,.4);animation:xpop .6s cubic-bezier(.2,1.6,.4,1)}
+  .results{display:grid;gap:10px;max-width:640px;margin:4vh auto 0}
+  .res-row{display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,.3);border-radius:12px;padding:12px 18px;font:700 clamp(1.2rem,2.4vw,1.8rem) Oswald,sans-serif}
+  .res-row.win{background:rgba(246,205,97,.22);border:2px solid var(--gold)}
+  .ov-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:4vh}
+  .sub{font:700 clamp(.9rem,1.6vw,1.3rem) Oswald,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-top:2vh}
+  .splash{position:fixed;inset:0;z-index:65;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;background:radial-gradient(ellipse at center,rgba(8,51,31,.85),rgba(2,8,16,.6) 70%)}
+  .splash[hidden]{display:none}
+  .toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:85;background:#0c1b2e;border:2px solid var(--gold);color:var(--white);
+    font:600 1rem Inter,sans-serif;padding:10px 18px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:zoom .2s ease-out;white-space:nowrap}
+  .toast[hidden]{display:none}
+  .splash b{font:800 clamp(3rem,11vw,9rem)/1 Rubik,Oswald,sans-serif;color:var(--gold);text-transform:uppercase;text-shadow:5px 5px 0 var(--red-dark),0 0 40px rgba(246,205,97,.45);animation:xpop .5s cubic-bezier(.2,1.6,.4,1)}
+  .splash span{margin-top:1.5vh;font:700 clamp(1.2rem,3vw,2.4rem) Oswald,sans-serif;letter-spacing:.1em;text-transform:uppercase;animation:zoom .4s .25s both}
+  .snd-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)}
+  .snd-row:first-child{border-top:0}
+  .snd-l{font-weight:600}
+  .snd-s{color:var(--muted);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .snd-row .btn{padding:7px 11px;font-size:.88rem}
+  @media (max-width:700px){.snd-row{grid-template-columns:1fr 1fr}.snd-l,.snd-s{grid-column:span 2}}
+  .dlg{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(2,8,16,.7)}
+  .dlg[hidden]{display:none}
+  .dlg-box{width:min(480px,100%);background:#0c1b2e;border:2px solid var(--gold);border-radius:16px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:zoom .2s ease-out}
+  .dlg-box p{margin:0 0 16px;font-size:1.05rem;line-height:1.5;white-space:pre-line}
+  .dlg-box input,.dlg-box textarea{margin-bottom:16px}
+  .dlg-box textarea{min-height:160px;font:.85rem ui-monospace,monospace}
+  .dlg-btns{display:flex;gap:10px;justify-content:flex-end}
+</style>
+<div id="bigX" class="bigx" hidden aria-hidden="true"></div>
+<div id="splash" class="splash" hidden aria-live="polite"></div>
+<div id="toast" class="toast" hidden role="status"></div>
+<input type="file" id="soundFile" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden>
+<div id="overlay" class="overlay" hidden><div id="ov"></div></div>
+<div id="dlg" class="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgMsg">
+  <div class="dlg-box">
+    <p id="dlgMsg"></p>
+    <input id="dlgInput" hidden>
+    <textarea id="dlgArea" hidden></textarea>
+    <div class="dlg-btns"><button class="btn" id="dlgCancel">Cancel</button><button class="btn primary" id="dlgOk">OK</button></div>
+  </div>
+</div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<script>
+/* =====================================================================
+   SURVEYS: edit freely.
+   - "mult" is the round's multiplier: 1 = normal, 2 = double, 3 = triple.
+   - Each answer is { a: "Answer", pts: number }, highest first, up to 8.
+   - Extra accepted spellings go after a slash: "Star / Angel / Tree topper".
+     Only the first one shows on the board. Fast Money uses all of them
+     to match what the host types.
+   The point values are made-up "survey" numbers for a party game.
+   ===================================================================== */
+const DEFAULT_GAME = {
+  title: "Practice Family Feud",
+  rounds: [
+    { q: "Name a pet people keep at home", mult: 1, answers: [
+      { a: "Dog / Puppy", pts: 40 }, { a: "Cat / Kitten", pts: 30 }, { a: "Fish / Goldfish", pts: 10 },
+      { a: "Bird / Parrot", pts: 7 }, { a: "Hamster", pts: 5 }, { a: "Rabbit / Bunny", pts: 4 } ]},
+    { q: "Name a breakfast food", mult: 1, answers: [
+      { a: "Eggs", pts: 32 }, { a: "Cereal", pts: 20 }, { a: "Pancakes", pts: 15 }, { a: "Bacon", pts: 12 },
+      { a: "Toast", pts: 8 }, { a: "Waffles", pts: 6 }, { a: "Oatmeal", pts: 4 } ]},
+    { q: "Name something you take to the beach", mult: 1, answers: [
+      { a: "Towel", pts: 30 }, { a: "Sunscreen / Sunblock", pts: 25 }, { a: "Umbrella", pts: 12 },
+      { a: "Cooler / Drinks", pts: 10 }, { a: "Chair / Beach chair", pts: 8 }, { a: "Sunglasses", pts: 7 } ]},
+    { q: "Name a yellow fruit", mult: 1, answers: [
+      { a: "Banana", pts: 55 }, { a: "Lemon", pts: 25 }, { a: "Pineapple", pts: 8 }, { a: "Mango", pts: 5 }, { a: "Yellow apple / Apple", pts: 3 } ]},
+    { q: "Name a sport played with a ball", mult: 1, answers: [
+      { a: "Basketball", pts: 28 }, { a: "Football", pts: 25 }, { a: "Soccer", pts: 18 }, { a: "Baseball", pts: 14 },
+      { a: "Tennis", pts: 7 }, { a: "Volleyball", pts: 4 }, { a: "Golf", pts: 2 } ]},
+    { q: "Name something people do when they can't sleep", mult: 2, answers: [
+      { a: "Read / Read a book", pts: 26 }, { a: "Watch TV / TV", pts: 22 }, { a: "Scroll on their phone / Phone", pts: 18 },
+      { a: "Count sheep", pts: 12 }, { a: "Drink warm milk / Tea / Milk", pts: 8 }, { a: "Get a snack / Eat / Snack", pts: 6 } ]},
+    { q: "Name something you'd find in a kitchen junk drawer", mult: 2, answers: [
+      { a: "Batteries", pts: 24 }, { a: "Scissors", pts: 18 }, { a: "Rubber bands", pts: 15 }, { a: "Pens / Pencils", pts: 12 },
+      { a: "Takeout menus / Menus", pts: 10 }, { a: "Tape", pts: 8 }, { a: "Keys", pts: 6 } ]},
+    { q: "Name a reason you might be late to work", mult: 3, answers: [
+      { a: "Traffic", pts: 45 }, { a: "Overslept / Alarm didn't go off", pts: 30 }, { a: "Car trouble / Flat tire", pts: 10 },
+      { a: "Bad weather / Weather", pts: 6 }, { a: "Kids", pts: 4 }, { a: "Lost keys / Keys", pts: 3 } ]}
+  ],
+  fastMoney: [
+    { q: "Name a color of the rainbow", answers: [
+      { a: "Red", pts: 30 }, { a: "Blue", pts: 25 }, { a: "Green", pts: 18 }, { a: "Yellow", pts: 12 }, { a: "Purple / Violet", pts: 8 } ]},
+    { q: "Name something you do every morning", answers: [
+      { a: "Brush teeth / Brush my teeth", pts: 35 }, { a: "Shower", pts: 25 }, { a: "Drink coffee / Coffee", pts: 20 },
+      { a: "Eat breakfast / Breakfast", pts: 12 }, { a: "Get dressed", pts: 6 } ]},
+    { q: "Name a farm animal", answers: [
+      { a: "Cow", pts: 40 }, { a: "Pig", pts: 25 }, { a: "Chicken / Hen", pts: 18 }, { a: "Horse", pts: 10 }, { a: "Sheep", pts: 5 } ]},
+    { q: "Name a pizza topping", answers: [
+      { a: "Pepperoni", pts: 50 }, { a: "Cheese / Extra cheese", pts: 20 }, { a: "Sausage", pts: 12 }, { a: "Mushrooms", pts: 10 }, { a: "Pineapple", pts: 5 } ]},
+    { q: "Name something with wheels", answers: [
+      { a: "Car", pts: 45 }, { a: "Bike / Bicycle", pts: 25 }, { a: "Bus", pts: 10 }, { a: "Skateboard", pts: 8 }, { a: "Truck", pts: 7 } ]}
+  ]
+};
+
+/* ===================================================================== */
+{
+const KEY_CONTENT = "testFeud.content.v1", KEY_STATE = "testFeud.state.v1", KEY_SOUND = "testFeud.sound";
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+const $ = s => document.querySelector(s);
+const clone = o => JSON.parse(JSON.stringify(o));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shown = a => String(a || "").split("/")[0].trim();     // the spelling shown on the board
+
+function normAnswers(list, max){
+  return (Array.isArray(list) ? list : [])
+    .map(x => ({ a: String((x && x.a) || "").trim(), pts: Math.max(0, parseInt(x && x.pts, 10) || 0) }))
+    .filter(x => x.a).slice(0, max);
+}
+function normalize(raw){
+  const g = (raw && typeof raw === "object") ? raw : {};
+  const rounds = (Array.isArray(g.rounds) ? g.rounds : [])
+    .map(r => ({ q: String((r && r.q) || "").trim(), mult: [1,2,3].includes(+(r && r.mult)) ? +r.mult : 1, answers: normAnswers(r && r.answers, 8) }))
+    .filter(r => r.q || r.answers.length);
+  const fm = (Array.isArray(g.fastMoney) ? g.fastMoney : []).slice(0,5)
+    .map(r => ({ q: String((r && r.q) || "").trim(), answers: normAnswers(r && r.answers, 8) }));
+  while (fm.length < 5) fm.push({ q: "", answers: [] });
+  return { title: String(g.title || "Practice Family Feud"), rounds: rounds.length ? rounds : clone(DEFAULT_GAME.rounds), fastMoney: fm };
+}
+
+let content = normalize(store.get(KEY_CONTENT) || DEFAULT_GAME);
+let state = store.get(KEY_STATE);
+if (state && (!Array.isArray(state.teams) || !state.round)) state = null;
+if (state && !state.round.phase){ state.round.phase = state.round.awardedTo !== null ? "done" : "faceoff"; state.round.control = null; }
+let soundOn = store.get(KEY_SOUND) !== false;
+let draft = null, editorReturn = "setup", lastFlip = -1, timer = null;
+const saveState = () => state ? store.set(KEY_STATE, state) : store.del(KEY_STATE);
+const freshRound = () => ({ revealed:{}, bank:{}, strikes:0, awardedTo:null, awardedPts:0, phase:"faceoff", control:null });
+const KEY_SETUP = "testFeud.setup.v1";
+const freshFM = () => ({ p:[0,1].map(() => Array.from({length:5}, () => ({ text:"", shown:false, ov:null }))), hide1:false });
+
+/* ---------------- sounds ----------------
+   Each moment uses, in order: a file picked in "Edit questions → Sounds"
+   (saved in that browser), else a file named in SOUND_FILES below,
+   else the built-in sound made by the browser.
+   To ship your own sounds with the site, upload them to your repo
+   (e.g. a "sounds" folder) and name them here, e.g. reveal: "sounds/reveal.mp3"  */
+const SOUND_FILES = { intro: "", round: "", reveal: "", strike: "", fastmoney: "", timeup: "", win: "" };
+const SOUND_EVENTS = [
+  ["intro", "Intro song (home screen, loops)"],
+  ["round", "Start of each round"], ["reveal", "Answer revealed"], ["strike", "Strike / wrong answer"],
+  ["fastmoney", "Fast Money begins"], ["timeup", "Fast Money time's up"], ["win", "Points awarded / winner"]
+];
+const KEY_SOUNDS = "testFeud.sounds.v1";
+let customSounds = store.get(KEY_SOUNDS) || {};
+
+let AC = null;
+function tone(freq, start, dur, type, vol, toFreq){
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime + start, o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (toFreq) o.frequency.exponentialRampToValueAtTime(toFreq, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + .05);
+  } catch(e){}
+}
+const synth = {
+  // bright game-show bell
+  reveal(){ tone(1318,0,1.1,"sine",.3); tone(2637,0,.45,"sine",.08); tone(659,0,.25,"triangle",.14); tone(3951,0,.18,"sine",.03); },
+  // harsh "ehhh" buzzer
+  strike(){ tone(146,0,1,"sawtooth",.24); tone(150,0,1,"square",.13); tone(73,0,1,"sawtooth",.12); },
+  // short upbeat round-intro sting
+  round(){
+    [523,659,784,1046,1318].forEach((f,i) => { tone(f, i*.085, .22, "square", .06); tone(f, i*.085, .3, "triangle", .17); });
+    [523,784,1046,1318].forEach(f => tone(f, .5, 1.1, "triangle", .11)); tone(2093, .5, .9, "sine", .05);
+  },
+  // whoosh up into a sparkly chord
+  fastmoney(){
+    tone(180, 0, .75, "sawtooth", .07, 1400); tone(240, 0, .75, "sine", .14, 1800);
+    [784,988,1175,1568,1976].forEach((f,i) => tone(f, .72 + i*.06, .6, "triangle", .15));
+    [1568,2093].forEach(f => tone(f, 1.05, .9, "sine", .06));
+  },
+  timeup(){ tone(110,0,1.3,"sawtooth",.28); tone(116,0,1.3,"square",.14); },
+  win(){ [523,659,784,1046,1318].forEach((f,i) => tone(f, i*.11, .45, "triangle", .25)); tone(1568,.55,.9,"sine",.08); },
+  tick(){ tone(880,0,.08,"square",.08); }
+};
+const playing = new Set();
+function stopSounds(){ playing.forEach(a => { try { a.pause(); } catch(e){} }); playing.clear(); }
+function play(ev, { exclusive = false, force = false } = {}){
+  if (!soundOn && !force) return;
+  const src = (customSounds[ev] && customSounds[ev].src) || SOUND_FILES[ev];
+  if (!src){ synth[ev](); return; }
+  if (exclusive) stopSounds();
+  try {
+    const a = new Audio(src); playing.add(a);
+    a.onended = () => playing.delete(a);
+    a.play().catch(() => { playing.delete(a); synth[ev](); });   // missing or blocked file: use the built-in sound
+  } catch(e){ synth[ev](); }
+}
+const sfx = {
+  ding:  () => play("reveal"),
+  buzz:  () => play("strike"),
+  win:   () => play("win"),
+  round: () => play("round", { exclusive: true }),
+  fast:  () => play("fastmoney", { exclusive: true }),
+  timeup:() => play("timeup"),
+  tick:  () => { if (soundOn) synth.tick(); }
+};
+
+/* ---------------- intro song: loops on the home screen ---------------- */
+const intro = { audio: null, playing: false, timer: null, gain: null };
+let gestured = false;   // browsers only allow sound after the first click or key press
+function introSrc(){ return (customSounds.intro && customSounds.intro.src) || SOUND_FILES.intro; }
+function updateIntroBtn(){
+  const b = $("#btnIntro"); if (b) b.textContent = intro.playing ? "⏸ Stop intro music" : "🎵 Play intro music";
+  const t = document.querySelector('[data-snd="test"][data-k="intro"]'); if (t) t.textContent = intro.playing ? "■ Stop" : "▶ Test";
+}
+function startIntro(force){
+  if ((!soundOn && !force) || intro.playing) return;
+  intro.playing = true; updateIntroBtn();
+  const src = introSrc();
+  if (src){
+    const a = intro.audio = new Audio(src);
+    a.loop = true; a.volume = .75;
+    let p; try { p = a.play(); } catch(e){ p = Promise.reject(e); }
+    Promise.resolve(p).catch(err => {
+      if (intro.audio !== a) return;
+      intro.audio = null;
+      if (err && err.name === "NotAllowedError"){ intro.playing = false; updateIntroBtn(); }   // wait for a click
+      else synthIntro();                                                                    // missing or broken file
+    });
+  } else synthIntro();
+}
+function stopIntro(){
+  clearTimeout(intro.timer);
+  const a = intro.audio, g = intro.gain;
+  intro.playing = false; intro.audio = null; intro.gain = null; updateIntroBtn();
+  if (a){ let v = a.volume; const iv = setInterval(() => { v -= .08; if (v <= 0){ clearInterval(iv); try { a.pause(); } catch(e){} } else a.volume = v; }, 40); }
+  if (g && AC){ try { const t = AC.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0.0001, t + .5); } catch(e){} setTimeout(() => { try { g.disconnect(); } catch(e){} }, 700); }
+}
+// Built-in intro: hip-hop "Jingle Bells" (the song is public domain, 1857).
+// Boom-bap drums with swung hats, 808 bass, electric-piano chords and melody, vinyl crackle.
+const JB = (() => {
+  const N = { C:523.25, D:587.33, E:659.25, F:698.46, G:783.99 };
+  const A = [["E",1],["E",1],["E",2],["E",1],["E",1],["E",2],["E",1],["G",1],["C",1.5],["D",.5],["E",4]];
+  const B1 = [["F",1],["F",1],["F",1.5],["F",.5],["F",1],["E",1],["E",1],["E",.5],["E",.5],["E",1],["D",1],["D",1],["E",1],["D",2],["G",2]];
+  const B2 = [["F",1],["F",1],["F",1.5],["F",.5],["F",1],["E",1],["E",1],["E",.5],["E",.5],["G",1],["G",1],["F",1],["D",1],["C",4]];
+  return {
+    melody: [...A, ...B1, ...A, ...B2].map(([n,b]) => [N[n] / 2, b]),          // an octave down: warmer
+    bars: "CCCCFCGGCCCCFCGC".split(""),
+    chords: { C:[261.63,329.63,392.00,493.88], F:[174.61,220.00,261.63,329.63], G:[196.00,246.94,293.66,349.23] },   // Cmaj7, Fmaj7, G7
+    bass: { C:65.41, F:87.31, G:49.00 }
+  };
+})();
+let noiseBuf = null;
+function synthIntro(){
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch(e){ return; }
+  if (!gestured && AC.state !== "running"){ intro.playing = false; updateIntroBtn(); return; }
+  if (!noiseBuf){
+    noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = Math.random()*2 - 1;
+  }
+  const g = intro.gain = AC.createGain(); g.gain.value = .6;
+  const comp = AC.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 6; comp.attack.value = .003; comp.release.value = .2;
+  g.connect(comp); comp.connect(AC.destination);
+  g.disconnect = (orig => function(){ try { comp.disconnect(); } catch(e){} return orig.apply(this, arguments); })(g.disconnect);
+
+  const beat = 60 / 88, swing = beat * .09;     // 88 BPM, lazy swing on the off-beat hats
+  const env = (node, t, vol, a, d) => { node.gain.setValueAtTime(0.0001, t); node.gain.exponentialRampToValueAtTime(vol, t + a); node.gain.exponentialRampToValueAtTime(0.0001, t + d); };
+  const osc = (type, f, t, d, vol, a = .005, to = null, toT = .05) => {
+    const o = AC.createOscillator(), v = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + toT);
+    env(v, t, vol, a, d); o.connect(v); v.connect(g); o.start(t); o.stop(t + d + .05);
+  };
+  const noise = (t, d, vol, type, freq, q = .8) => {
+    const src = AC.createBufferSource(), f = AC.createBiquadFilter(), v = AC.createGain();
+    src.buffer = noiseBuf; src.playbackRate.value = .9 + Math.random()*.2;
+    f.type = type; f.frequency.value = freq; f.Q.value = q;
+    env(v, t, vol, .002, d); src.connect(f); f.connect(v); v.connect(g);
+    src.start(t, Math.random()*.5); src.stop(t + d + .05);
+  };
+  const kick  = t => { osc("sine", 140, t, .42, .95, .003, 42, .11); noise(t, .02, .25, "lowpass", 1200); };
+  const snare = t => { noise(t, .22, .42, "bandpass", 1900, .6); noise(t, .12, .22, "highpass", 5000); osc("triangle", 185, t, .1, .22); };
+  const hat   = (t, open) => noise(t, open ? .28 : .045, open ? .1 : .085, "highpass", 7500);
+  const keys  = (f, t, d, vol) => { osc("sine", f, t, d, vol, .01); osc("triangle", f*2.003, t, d*.45, vol*.22, .005); osc("sine", f*3.01, t, .25, vol*.08, .002); };
+  const b808  = (f, t, d) => osc("sine", f*1.9, t, d, .55, .004, f, .06);
+  const scratch = t => {
+    [[0,.11,1.8,.6],[.13,.09,.7,1.6],[.24,.12,1.7,.5]].forEach(([o,d,a,b]) => {
+      const src = AC.createBufferSource(), f = AC.createBiquadFilter(), v = AC.createGain();
+      src.buffer = noiseBuf; f.type = "bandpass"; f.Q.value = 6;
+      f.frequency.setValueAtTime(900*a, t+o); f.frequency.exponentialRampToValueAtTime(900*b, t+o+d);
+      src.playbackRate.setValueAtTime(a, t+o); src.playbackRate.linearRampToValueAtTime(b, t+o+d);
+      env(v, t+o, .5, .01, d); src.connect(f); f.connect(v); v.connect(g); src.start(t+o); src.stop(t+o+d+.05);
+    });
+  };
+
+  const song = t0 => {
+    scratch(t0);
+    const start = t0 + 4*beat * .25;           // short pickup bar so the scratch lands first
+    // melody on electric piano
+    let t = start;
+    for (const [f,b] of JB.melody){ keys(f, t, Math.max(.3, b*beat*.95), .2); t += b*beat; }
+    // drums, chords and bass, bar by bar
+    JB.bars.forEach((ch, bar) => {
+      const b0 = start + bar*4*beat, fill = bar % 8 === 7;
+      [0, 1.75, 2.5].forEach(x => kick(b0 + x*beat));
+      snare(b0 + 1*beat); snare(b0 + 3*beat);
+      if (fill){ snare(b0 + 3.5*beat); snare(b0 + 3.75*beat); }
+      for (let e = 0; e < 8; e++) hat(b0 + e*beat/2 + (e % 2 ? swing : 0), e === 7 && !fill);
+      JB.chords[ch].forEach(f => { keys(f, b0, beat*1.4, .055); keys(f, b0 + 1.5*beat + swing, beat*1.8, .045); });
+      b808(JB.bass[ch], b0, beat*1.6); b808(JB.bass[ch], b0 + 2.5*beat, beat*1.3);
+      for (let c = 0; c < 5; c++) noise(b0 + Math.random()*4*beat, .006, .05 + Math.random()*.05, "highpass", 2500);   // vinyl crackle
+    });
+    return (start - t0) + JB.bars.length*4*beat;
+  };
+  let next = AC.currentTime + .1;
+  const loop = () => {
+    if (!intro.playing || intro.gain !== g) return;
+    next += song(next);
+    intro.timer = setTimeout(loop, Math.max(0, (next - AC.currentTime - 2) * 1000));
+  };
+  loop();
+}
+const onGesture = e => {
+  if (gestured) return;
+  gestured = true;
+  const onHome = $("#setup").classList.contains("active");
+  if (onHome && !(e.target.closest && e.target.closest("#btnStart,#btnResume,#btnEdit,#btnIntro,#btnSound"))) startIntro();
+};
+addEventListener("pointerdown", onGesture, true);
+addEventListener("keydown", onGesture, true);
+
+/* a picked intro song is kept in this browser's IndexedDB (songs are too big for localStorage) */
+const idb = {
+  db: null,
+  open(){
+    if (this.db) return Promise.resolve(this.db);
+    return new Promise((res, rej) => {
+      try {
+        const r = indexedDB.open("testFeud", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("files");
+        r.onsuccess = () => res(this.db = r.result); r.onerror = () => rej(r.error);
+      } catch(e){ rej(e); }
+    });
+  },
+  async req(mode, fn){
+    const db = await this.open();
+    return new Promise((res, rej) => { const q = fn(db.transaction("files", mode).objectStore("files")); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  },
+  get(k){ return this.req("readonly", s => s.get(k)); },
+  set(k, v){ return this.req("readwrite", s => s.put(v, k)); },
+  del(k){ return this.req("readwrite", s => s.delete(k)); }
+};
+delete customSounds.intro;
+idb.get("intro").then(v => {
+  if (!v || !v.blob) return;
+  customSounds.intro = { name: v.name, src: URL.createObjectURL(v.blob) };
+  renderSounds();
+  if (intro.playing && !intro.audio){ stopIntro(); startIntro(); }   // swap the built-in tune for the saved song
+}).catch(() => {});
+
+/* big "Round 2 / Double points!" splash */
+function splash(big, small, ms = 1700){
+  const el = $("#splash");
+  el.innerHTML = `<b>${esc(big)}</b>${small ? `<span>${esc(small)}</span>` : ""}`;
+  el.hidden = false; clearTimeout(splash.t); splash.t = setTimeout(() => { el.hidden = true; }, ms);
+}
+function announceRound(){
+  const r = curRound();
+  const pair = [0,1].map(faceoffName);
+  const extra = r.mult === 3 ? "Triple points! · " : r.mult === 2 ? "Double points! · " : "";
+  splash(state.ri >= content.rounds.length - 1 && content.rounds.length > 1 ? "Final round" : `Round ${state.ri + 1}`,
+         `${extra}Face-off: ${pair[0]} vs ${pair[1]}`, 2200);
+  sfx.round();
+}
+function startFast(){ goFast(); splash("Fast Money!", "Goal: 200 points"); sfx.fast(); }
+
+/* ---------------- in-page dialogs (pop-ups are blocked in some viewers) ---------------- */
+function dialog(msg, { ok = "OK", cancel = "Cancel", input = null, area = false } = {}){
+  return new Promise(resolve => {
+    const box = $("#dlg"), inp = $("#dlgInput"), ta = $("#dlgArea"), okB = $("#dlgOk"), cB = $("#dlgCancel");
+    const field = input === null ? null : (area ? ta : inp);
+    $("#dlgMsg").textContent = msg;
+    inp.hidden = field !== inp; ta.hidden = field !== ta;
+    if (field) field.value = input;
+    okB.textContent = ok; cB.textContent = cancel || ""; cB.hidden = !cancel;
+    box.hidden = false;
+    const finish = val => { box.hidden = true; okB.onclick = cB.onclick = box.onkeydown = null; resolve(val); };
+    okB.onclick = () => finish(field ? field.value : true);
+    cB.onclick = () => finish(field ? null : false);
+    box.onkeydown = e => {
+      if (e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); cB.hidden ? okB.click() : cB.click(); }
+      else if (e.key === "Enter" && e.target !== ta){ e.preventDefault(); e.stopPropagation(); okB.click(); }
+    };
+    setTimeout(() => (field || okB).focus(), 0);
+  });
+}
+const ask  = (msg, ok = "Yes") => dialog(msg, { ok });
+const tell = msg => dialog(msg, { cancel: null });
+
+/* ---------------- screens ---------------- */
+function showScreen(id){
+  if (id === "setup") startIntro(); else stopIntro();
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+  $("#btnFM").hidden   = id !== "game";
+  $("#btnIntro").hidden = id !== "setup";
+  $("#btnMain").hidden = id !== "fast";
+  $("#btnNew").hidden  = !(id === "game" || id === "fast");
+  $("#btnEdit").hidden = id === "editor";
+  if (state){ state.view = id === "fast" ? "fast" : "game"; saveState(); }
+  requestAnimationFrame(buildBulbs);   // the sign changes size between screens
+}
+const HOLLY = cls => `<svg class="holly ${cls}" viewBox="0 0 60 40" aria-hidden="true">
+  <path d="M30 22C22 8 9 11 2 5c4 8 0 12 4 16 4-2 8 2 6 6 6-2 12 0 18-5z" fill="#1f8a4c" stroke="#0b4a28" stroke-width="1.6"/>
+  <path d="M30 22C38 8 51 11 58 5c-4 8 0 12-4 16-4-2-8 2-6 6-6-2-12 0-18-5z" fill="#17784b" stroke="#0b4a28" stroke-width="1.6"/>
+  <circle cx="25.5" cy="25" r="4.6" fill="#d7263d"/><circle cx="34.5" cy="25" r="4.6" fill="#c41f34"/><circle cx="30" cy="18.5" r="4.6" fill="#e23b48"/>
+  <circle cx="28.5" cy="17" r="1.3" fill="#fff" opacity=".7"/></svg>`;
+function applyTitle(){
+  // "Practice Family Feud" -> small gold "Christmas" over a big retro "Family Feud"
+  const t = content.title, m = t.match(/^(.*?(?:christmas|xmas|holiday|practice|test)\S*)\s+(.+)$/i);
+  const top = m ? m[1] : "", main = m ? m[2] : t;
+  const h = $("#gameTitle");
+  h.setAttribute("aria-label", t);
+  h.innerHTML = `<span class="marq"><span class="bulbs" aria-hidden="true"></span>${HOLLY("hl")}${HOLLY("hr")}
+    ${top ? `<span class="logo-top">✦ ${esc(top)} ✦</span>` : ""}<span class="logo-main">${esc(main)}</span></span>`;
+  document.title = t;
+  buildBulbs();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(buildBulbs);
+}
+// light bulbs evenly spaced around the sign's edge
+function buildBulbs(){
+  const mq = $("#gameTitle .marq"); if (!mq) return;
+  const box = mq.querySelector(".bulbs"), ins = 7, W = mq.clientWidth - ins*2, H = mq.clientHeight - ins*2;
+  if (W <= 0 || H <= 0) return;
+  const per = 2*(W + H), n = Math.max(16, Math.round(per / 16) - Math.round(per / 16) % 3);
+  let html = "";
+  for (let k = 0; k < n; k++){
+    let d = k * per / n, x, y;
+    if (d < W){ x = d; y = 0; }
+    else if ((d -= W) < H){ x = W; y = d; }
+    else if ((d -= H) < W){ x = W - d; y = H; }
+    else { d -= W; x = 0; y = H - d; }
+    html += `<i class="p${k % 3}" style="left:${(x + ins).toFixed(1)}px;top:${(y + ins).toFixed(1)}px"></i>`;
+  }
+  box.innerHTML = html;
+}
+addEventListener("resize", () => { clearTimeout(buildBulbs.t); buildBulbs.t = setTimeout(buildBulbs, 150); });
+function updateSoundBtn(){ $("#btnSound").textContent = soundOn ? "🔊" : "🔇"; }
+
+/* ---------------- setup ---------------- */
+function showSetup(){
+  const last = store.get(KEY_SETUP);
+  if (last) [["#nameA","a"],["#nameB","b"],["#playersA","pa"],["#playersB","pb"]].forEach(([id,k]) => { if (!$(id).value) $(id).value = last[k] || ""; });
+  $("#btnResume").hidden = !state; showScreen("setup");
+}
+async function startGame(){
+  if (state && !(await ask("Start a new game? The saved game's scores will be cleared.", "Start new game"))) return;
+  const list = id => $(id).value.split(/[\n,]+/).map(x => x.trim()).filter(Boolean).slice(0, 30);
+  store.set(KEY_SETUP, { a: $("#nameA").value, b: $("#nameB").value, pa: $("#playersA").value, pb: $("#playersB").value });
+  state = {
+    teams: [ { name: $("#nameA").value.trim() || "The Elves", score: 0, players: list("#playersA") },
+             { name: $("#nameB").value.trim() || "The Reindeer", score: 0, players: list("#playersB") } ],
+    ri: 0, fo: [0,0], round: freshRound(), fm: freshFM(), view: "game"
+  };
+  undoStack = [];
+  saveState(); goGame(); announceRound();
+}
+async function newGame(skip){
+  if (!skip && !(await ask("End this game and go back to the family setup?", "End game"))) return;
+  stopTimer(); state = null; undoStack = []; saveState(); closeOverlay(); showSetup();
+}
+
+/* ---------------- main game ---------------- */
+const curRound = () => content.rounds[Math.min(state.ri, content.rounds.length - 1)];
+const bankSum = () => { const r = curRound(); return Object.keys(state.round.bank).reduce((s,i) => s + ((r.answers[i] || {}).pts || 0), 0); };
+
+function goGame(){ showScreen("game"); renderGame(); }
+function renderGame(){
+  const r = curRound(), R = state.round;
+  state.teams.forEach((t,i) => {
+    const el = $(i ? "#famB" : "#famA");
+    el.querySelector(".fam-name").textContent = t.name;
+    el.querySelector(".fam-score").textContent = t.score;
+    el.classList.toggle("won", R.awardedTo === i);
+    el.classList.toggle("ctrl", R.control === i && (R.phase === "play" || R.phase === "steal"));
+    const tag = el.querySelector(".fam-tag");
+    tag.classList.toggle("steal", R.phase === "steal" && R.control !== i);
+    tag.textContent =
+      R.phase === "faceoff" ? `Face-off: ${faceoffName(i)}` :
+      R.phase === "play" && R.control === i ? "▶ Playing" :
+      R.phase === "steal" ? (R.control === i ? "" : "⚡ Steal!") :
+      R.phase === "done" && R.awardedTo === i ? `+${R.awardedPts} this round` : "";
+  });
+  renderPhase();
+  $("#bankVal").textContent = bankSum();
+  $("#multLabel").textContent = r.mult === 3 ? "Triple points ×3" : r.mult === 2 ? "Double points ×2" : "";
+  $("#question").innerHTML = `<span class="round-label">Round ${state.ri + 1} of ${content.rounds.length}</span>${esc(r.q)}`;
+
+  const n = r.answers.length, rows = Math.max(4, Math.ceil(n / 2));
+  const box = $("#answers");
+  box.style.gridTemplateRows = `repeat(${rows}, minmax(34px,1fr))`;
+  let html = "";
+  for (let i = 0; i < rows * 2; i++){
+    const a = r.answers[i];
+    if (!a){ html += `<div class="tile empty"></div>`; continue; }
+    const open = !!R.revealed[i];
+    html += `<button class="tile ${open ? "open" : ""}" data-i="${i}" aria-label="${open ? esc(shown(a.a)) + ", " + a.pts : "Answer " + (i+1) + ", hidden"}">
+      <span class="face front"><span class="num">${i+1}</span></span>
+      <span class="face back"><span class="ans">${esc(shown(a.a))}</span><span class="pts">${a.pts}</span></span>
+    </button>`;
+  }
+  box.innerHTML = html;
+  if (lastFlip >= 0){ // animate the tile that was just opened
+    const t = box.querySelector(`.tile[data-i="${lastFlip}"]`);
+    if (t){ t.classList.remove("open"); void t.offsetWidth; t.classList.add("open"); }
+    lastFlip = -1;
+  }
+
+  $("#strikes").innerHTML = [0,1,2].map(i => `<span class="x ${i < R.strikes ? "on" : ""}">✗</span>`).join("");
+
+  const pts = bankSum() * r.mult, last = state.ri >= content.rounds.length - 1;
+  const allOpen = r.answers.every((_,i) => R.revealed[i]);
+  $("#controls").innerHTML = `
+    <button class="btn" data-c="undo" ${undoStack.length ? "" : "disabled"} title="Undo the last action">↶ Undo<kbd>Ctrl+Z</kbd></button>
+    <button class="btn primary" data-c="strike">✗ Strike<kbd>X</kbd></button>
+    <button class="btn ghost" data-c="clear" ${R.strikes ? "" : "disabled"}>Clear strikes</button>
+    ${state.teams.map((t,i) => `<button class="btn green" data-c="award" data-t="${i}">Award ${pts} to ${esc(t.name)}</button>`).join("")}
+    <button class="btn" data-c="all" ${allOpen ? "disabled" : ""}>Reveal the rest</button>
+    <button class="btn gold ${R.awardedTo !== null ? "pulse" : ""}" data-c="next">${last ? "Final scores 🏆" : atCheckpoint() ? `Round ${DECISION_AFTER_ROUND} done →` : "Next round →"}</button>`;
+  $("#btnFM").classList.toggle("pulse", last && R.awardedTo !== null);
+}
+
+function faceoffName(i){
+  const p = (state.teams[i].players || []);
+  if (!state.fo) state.fo = [state.ri, state.ri];
+  return p.length ? p[state.fo[i] % p.length] : state.teams[i].name;
+}
+function renderPhase(){
+  const R = state.round, T = state.teams, r = curRound(), pts = bankSum() * r.mult, box = $("#phase");
+  const allOpen = r.answers.every((_,i) => R.revealed[i]);
+  box.classList.toggle("steal", R.phase === "steal");
+  const named = i => (T[i].players || []).length;
+  if (R.phase === "faceoff"){
+    const who = i => named(i) ? `<b>${esc(faceoffName(i))}</b><small>${esc(T[i].name)}</small>` : `<b>${esc(T[i].name)}</b>`;
+    box.innerHTML = `<span class="ph-tag">🥊 Face-off</span>
+      <span class="ph-msg">${who(0)}<span class="vs">VS</span>${who(1)}</span>
+      <span class="ph-btns">${T.map((t,i) => `<button class="btn green" data-p="won" data-t="${i}">${esc(named(i) ? faceoffName(i) : t.name)} won</button>`).join("")}
+        <button class="btn ghost" data-p="nextfo" title="Neither answer was on the board">↻ Both wrong: next players</button></span>`;
+  } else if (R.phase === "choose"){
+    const w = R.faceWinner;
+    box.innerHTML = `<span class="ph-tag">🤔 Play or pass?</span>
+      <span class="ph-msg"><b>${esc(T[w].name)}</b> won the face-off</span>
+      <span class="ph-btns"><button class="btn green" data-p="play" data-t="${w}">▶ Play</button>
+        <button class="btn" data-p="play" data-t="${1 - w}">↪ Pass to ${esc(T[1 - w].name)}</button></span>`;
+  } else if (R.phase === "play"){
+    const c = R.control;
+    box.innerHTML = allOpen
+      ? `<span class="ph-tag">🎉 Board cleared</span><span class="ph-btns"><button class="btn gold" data-p="award" data-t="${c}">Award ${pts} to ${esc(T[c].name)}</button></span>`
+      : `<span class="ph-msg">▶ <b>${esc(T[c].name)}</b> ${R.strikes ? `· ${3 - R.strikes} strike${R.strikes === 2 ? "" : "s"} left` : "are playing · 3 strikes and the other family can steal"}</span>`;
+  } else if (R.phase === "steal"){
+    const c = R.control, o = 1 - c;
+    box.innerHTML = `<span class="ph-tag steal">⚡ Steal!</span>
+      <span class="ph-msg"><b>${esc(T[o].name)}</b> huddle and give one answer to steal ${pts} points<small>If it's on the board, flip it first</small></span>
+      <span class="ph-tag" id="stealClock" title="Huddle time">${stealText()}</span>
+      <span class="ph-btns"><button class="btn green" data-p="steal" data-ok="1">✓ Stolen! ${esc(T[o].name)}</button>
+        <button class="btn primary" data-p="steal" data-ok="0">✗ Missed: ${esc(T[c].name)} keep it</button></span>`;
+  } else {
+    box.innerHTML = R.awardedTo !== null
+      ? `<span class="ph-msg">🏆 <b>${esc(T[R.awardedTo].name)}</b> win ${R.awardedPts} points this round</span>`
+      : `<span class="ph-msg">Round over</span>`;
+  }
+}
+let stealTimer = null, stealEnd = 0;
+const stealLeft = () => stealEnd ? Math.max(0, Math.ceil((stealEnd - Date.now())/1000)) : 20;
+const stealText = () => { const l = stealLeft(); return l > 0 ? `0:${String(l).padStart(2,"0")}` : "Time!"; };
+function stopStealClock(){ clearInterval(stealTimer); stealTimer = null; }
+function resetStealClock(){ stopStealClock(); stealEnd = 0; }
+function startStealClock(sec = 20){
+  stopStealClock();
+  stealEnd = Date.now() + sec*1000; let buzzed = false;
+  const tickClock = () => {
+    const el = $("#stealClock"), left = stealLeft();
+    if (el) el.textContent = stealText();
+    if (left > 0 && left <= 5 && el) sfx.tick();
+    if (left <= 0 && !buzzed){ buzzed = true; sfx.timeup(); stopStealClock(); }
+    if (state.round.phase !== "steal") stopStealClock();
+  };
+  tickClock(); stealTimer = setInterval(tickClock, 1000);
+}
+function showX(n){
+  const bx = $("#bigX");
+  bx.innerHTML = "<span>✗</span>".repeat(Math.max(1, n));
+  bx.hidden = false;
+  clearTimeout(showX.t); showX.t = setTimeout(() => { bx.hidden = true; }, 1300);
+}
+/* ---------------- undo ----------------
+   Every main-game action saves a snapshot first; Undo (or Ctrl+Z) puts the last one back. */
+let undoStack = [];
+function remember(label){
+  undoStack.push({ label, snap: JSON.stringify(state) });
+  if (undoStack.length > 60) undoStack.shift();
+}
+function undo(){
+  const u = undoStack.pop(); if (!u) return;
+  resetStealClock();
+  const ri = state.ri;
+  state = JSON.parse(u.snap); saveState();
+  $("#bigX").hidden = true; $("#splash").hidden = true; closeOverlay();
+  if (!$("#game").classList.contains("active")) goGame(); else renderGame();
+  if (state.round.phase === "steal") startStealClock(20);
+  toast(`↶ Undid: ${u.label}${state.ri !== ri ? ` (back to round ${state.ri + 1})` : ""}`);
+}
+function toast(msg){
+  const el = $("#toast"); el.textContent = msg; el.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 2200);
+}
+
+function stealResult(ok){
+  const R = state.round, t = ok ? 1 - R.control : R.control;
+  if (R.phase !== "steal") return;
+  remember(ok ? `steal by ${state.teams[t].name}` : `missed steal (points to ${state.teams[t].name})`);
+  R.phase = "done"; stopStealClock();
+  if (ok){ award(t, true); splash("Stolen!", `${state.teams[t].name} take the points`, 1500); }
+  else { sfx.buzz(); showX(1); setTimeout(() => { if (state.round === R && R.awardedTo === null) award(t, true); }, 900); }
+}
+$("#phase").addEventListener("click", e => {
+  const b = e.target.closest("[data-p]"); if (!b) return;
+  const R = state.round;
+  const T = state.teams;
+  if (b.dataset.p === "won") remember(`face-off win`);
+  else if (b.dataset.p === "nextfo") remember("next face-off players");
+  else if (b.dataset.p === "play") remember(`${T[+b.dataset.t].name} playing`);
+  if (b.dataset.p === "won"){ R.faceWinner = +b.dataset.t; R.phase = "choose"; saveState(); renderGame(); }
+  else if (b.dataset.p === "nextfo"){
+    if (!state.fo) state.fo = [state.ri, state.ri];
+    state.fo = state.fo.map(x => x + 1); saveState(); renderGame();
+    splash("Next face-off", `${faceoffName(0)} vs ${faceoffName(1)}`, 1500);
+  }
+  else if (b.dataset.p === "play"){ R.control = +b.dataset.t; R.phase = "play"; saveState(); renderGame(); sfx.ding(); }
+  else if (b.dataset.p === "award") award(+b.dataset.t);
+  else if (b.dataset.p === "steal") stealResult(b.dataset.ok === "1");
+});
+
+function toggleTile(i){
+  const r = curRound(), R = state.round;
+  if (!r.answers[i]) return;
+  remember(`${R.revealed[i] ? "hiding" : "revealing"} answer ${i + 1}`);
+  if (R.revealed[i]){ delete R.revealed[i]; delete R.bank[i]; }
+  else { R.revealed[i] = true; if (R.awardedTo === null) R.bank[i] = true; lastFlip = i; sfx.ding(); }
+  saveState(); renderGame();
+}
+function strike(){
+  const R = state.round;
+  if (R.phase === "steal") return stealResult(false);        // a wrong steal answer
+  remember("strike");
+  let n = 1;                                                // face-off misses show one X and don't count
+  if (R.phase === "play"){
+    R.strikes = Math.min(R.strikes + 1, 3); n = R.strikes;
+    if (R.strikes >= 3) R.phase = "steal";
+  }
+  saveState(); renderGame(); sfx.buzz(); showX(n);
+  if (R.phase === "steal") setTimeout(() => { if (state.round.phase === "steal") startStealClock(20); }, 1400);
+}
+function award(t, noUndo){
+  const R = state.round, pts = bankSum() * curRound().mult;
+  if (!noUndo) remember(`${pts} points to ${state.teams[t].name}`);
+  if (R.awardedTo !== null) state.teams[R.awardedTo].score -= R.awardedPts;   // fix a wrong award
+  state.teams[t].score += pts; R.awardedTo = t; R.awardedPts = pts; R.phase = "done";
+  saveState(); renderGame(); sfx.win();
+}
+// After this round the host decides: play the remaining rounds, or tally up and go to Fast Money.
+const DECISION_AFTER_ROUND = 6;
+const atCheckpoint = () => state.ri === DECISION_AFTER_ROUND - 1 && content.rounds.length > DECISION_AFTER_ROUND;
+async function nextRound(){
+  if (state.round.awardedTo === null && !(await ask("No points have been awarded this round. Move on anyway?", "Move on"))) return;
+  if (state.ri >= content.rounds.length - 1) return showFinal();
+  if (atCheckpoint()) return showCheckpoint();
+  advanceRound();
+}
+function showCheckpoint(){
+  const extra = content.rounds.length - DECISION_AFTER_ROUND;
+  const ranked = state.teams.slice().sort((a,b) => b.score - a.score), top = ranked[0].score;
+  openOverlay(`
+    <div class="big-title">Round ${DECISION_AFTER_ROUND} complete!</div>
+    <div class="sub">Keep playing, or tally up?</div>
+    <div class="results">${ranked.map(t => `<div class="res-row ${t.score === top ? "win" : ""}"><span>${t.score === top ? "⭐ " : ""}${esc(t.name)}</span><span>${t.score}</span></div>`).join("")}</div>
+    <div class="ov-actions">
+      <button class="btn gold" data-o="more">➕ Play ${extra} more round${extra === 1 ? "" : "s"}</button>
+      <button class="btn primary" data-o="final">🏆 Tally points &amp; go to Fast Money</button>
+      <button class="btn ghost" data-o="back">Back to the board</button>
+    </div>`);
+}
+function advanceRound(){
+  remember(`moving to round ${state.ri + 2}`);
+  resetStealClock();
+  if (!state.fo) state.fo = [state.ri, state.ri];
+  state.ri++; state.fo = state.fo.map(x => x + 1); state.round = freshRound(); saveState(); renderGame(); announceRound();
+}
+
+$("#answers").addEventListener("click", e => { const t = e.target.closest(".tile[data-i]"); if (t) toggleTile(+t.dataset.i); });
+$("#controls").addEventListener("click", e => {
+  const b = e.target.closest("[data-c]"); if (!b || b.disabled) return;
+  const c = b.dataset.c;
+  if (c === "strike") strike();
+  else if (c === "undo") undo();
+  else if (c === "clear"){ remember("clearing strikes"); const R = state.round; R.strikes = 0; if (R.phase === "steal"){ R.phase = "play"; stopStealClock(); } saveState(); renderGame(); }
+  else if (c === "award") award(+b.dataset.t);
+  else if (c === "all"){ remember("revealing the rest"); curRound().answers.forEach((_,i) => { state.round.revealed[i] = true; }); saveState(); renderGame(); sfx.ding(); }
+  else if (c === "next") nextRound();
+});
+document.querySelectorAll(".fam").forEach(el => el.addEventListener("click", async () => {
+  const t = state.teams[+el.dataset.t];
+  const v = await dialog(`Set the score for ${t.name}:`, { input: String(t.score), ok: "Set score" });
+  if (v === null) return;
+  const n = parseInt(String(v).replace(/[,\s]/g, ""), 10);
+  if (!isNaN(n)){ remember(`${t.name}'s score edit`); t.score = n; saveState(); renderGame(); }
+}));
+
+/* ---------------- final scores ---------------- */
+function openOverlay(html){ $("#ov").innerHTML = html; $("#overlay").hidden = false; if (document.activeElement) document.activeElement.blur(); }
+function closeOverlay(){ $("#overlay").hidden = true; $("#ov").innerHTML = ""; }
+function showFinal(){
+  const ranked = state.teams.slice().sort((a,b) => b.score - a.score), top = ranked[0].score;
+  const winners = ranked.filter(t => t.score === top).map(t => t.name);
+  openOverlay(`
+    <div class="big-title">🎄 ${esc(winners.length > 1 ? "It's a tie!" : winners[0] + " win!")}</div>
+    <div class="sub">Merry Christmas!</div>
+    <div class="results">${ranked.map(t => `<div class="res-row ${t.score === top ? "win" : ""}"><span>${t.score === top ? "🏆 " : ""}${esc(t.name)}</span><span>${t.score}</span></div>`).join("")}</div>
+    <div class="ov-actions">
+      <button class="btn gold" data-o="fm">💰 Play Fast Money</button>
+      <button class="btn" data-o="back">Back to the board</button>
+      <button class="btn ghost" data-o="undo" ${undoStack.length ? "" : "disabled"}>↶ Undo last action</button>
+      <button class="btn primary" data-o="new">Play again</button>
+    </div>`);
+  sfx.win();
+}
+$("#ov").addEventListener("click", e => {
+  const b = e.target.closest("[data-o]"); if (!b) return;
+  closeOverlay();
+  if (b.dataset.o === "fm") startFast();
+  else if (b.dataset.o === "new") newGame(true);
+  else if (b.dataset.o === "undo") undo();
+  else if (b.dataset.o === "more") advanceRound();
+  else if (b.dataset.o === "final") showFinal();
+  else stopSounds();
+});
+
+/* ---------------- fast money ---------------- */
+const norm = s => String(s || "").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9 ]/g,"").replace(/^(a|an|the|some) /,"").replace(/\s+/g," ").trim();
+const forms = s => [s, s.replace(/s$/,""), s.replace(/es$/,""), s.replace(/ies$/,"y")];
+function lookup(text, answers){
+  const t = norm(text); if (!t) return 0;
+  for (const ans of answers){
+    for (const alias of ans.a.split("/").map(norm).filter(Boolean)){
+      const fa = forms(alias);
+      if (forms(t).some(x => fa.includes(x))) return ans.pts;
+      if ((alias.length >= 4 && t.includes(alias)) || (t.length >= 4 && alias.includes(t)) || (alias.length >= 3 && t.startsWith(alias))) return ans.pts;
+    }
+  }
+  return 0;
+}
+const fmPts = (p,q) => { const c = state.fm.p[p][q]; return c.ov !== null ? c.ov : lookup(c.text, content.fastMoney[q].answers); };
+const fmTotal = () => [0,1].reduce((s,p) => s + state.fm.p[p].reduce((s2,c,q) => s2 + (c.shown ? fmPts(p,q) : 0), 0), 0);
+
+function goFast(){ if (!state.fm) state.fm = freshFM(); showScreen("fast"); renderFast(true); }
+function renderFast(full){
+  const fm = state.fm;
+  let b = `<div class="fm-head">Player 1</div><div class="fm-head">Player 2</div>`;
+  for (let q = 0; q < 5; q++) for (let p = 0; p < 2; p++){
+    const c = fm.p[p][q];
+    b += `<div class="fm-cell c${p} ${c.shown ? "shown" : ""}"><span class="t">${c.shown ? esc(c.text) : ""}</span>
+      <button class="p" data-fm="pts" data-p="${p}" data-q="${q}" title="Click to set points by hand">${c.shown ? fmPts(p,q) : ""}</button></div>`;
+  }
+  $("#fmBoard").innerHTML = b;
+  $("#fmBoard").classList.toggle("hide1", fm.hide1);
+  $("#fmHideBtn").textContent = fm.hide1 ? "👀 Show player 1" : "🙈 Hide player 1";
+  const total = fmTotal();
+  $("#fmTotal").textContent = total;
+  $("#fmWin").innerHTML = total >= 200 ? `<div class="fm-win">🎉 ${total} points! They win Fast Money! 🎉</div>` : "";
+  if (full){
+    $("#fmHost").innerHTML = content.fastMoney.map((f,q) => `
+      <div class="fm-q"><span class="qt">${q+1}. ${esc(f.q) || "<em>(no question written)</em>"}</span>
+        ${[0,1].map(p => `<span class="fm-in">
+          <input data-p="${p}" data-q="${q}" placeholder="Player ${p+1} answer" value="${esc(fm.p[p][q].text)}" aria-label="Player ${p+1} answer to question ${q+1}">
+          <button class="btn ${fm.p[p][q].shown ? "" : "gold"}" data-fm="reveal" data-p="${p}" data-q="${q}">${fm.p[p][q].shown ? "Hide" : "Reveal"}</button>
+        </span>`).join("")}
+      </div>`).join("");
+  } else {
+    document.querySelectorAll('#fmHost [data-fm="reveal"]').forEach(btn => {
+      const s = state.fm.p[+btn.dataset.p][+btn.dataset.q].shown;
+      btn.textContent = s ? "Hide" : "Reveal"; btn.classList.toggle("gold", !s);
+    });
+  }
+}
+function stopTimer(){ if (timer){ clearInterval(timer); timer = null; } }
+function startTimer(sec){
+  stopTimer();
+  const el = $("#fmTimer"), show = s => { el.textContent = `0:${String(s).padStart(2,"0")}`; el.classList.toggle("done", s <= 0); };
+  let s = sec; show(s);
+  timer = setInterval(() => { s--; show(Math.max(s,0)); if (s > 0 && s <= 5) sfx.tick(); if (s <= 0){ stopTimer(); sfx.timeup(); } }, 1000);
+}
+$("#fast").addEventListener("click", async e => {
+  const b = e.target.closest("[data-fm]"); if (!b) return;
+  const a = b.dataset.fm, p = +b.dataset.p, q = +b.dataset.q;
+  if (a === "t20") startTimer(20);
+  else if (a === "t25") startTimer(25);
+  else if (a === "tstop") stopTimer();
+  else if (a === "dup") sfx.buzz();
+  else if (a === "hide"){ state.fm.hide1 = !state.fm.hide1; saveState(); renderFast(false); }
+  else if (a === "reset"){ if (await ask("Clear all Fast Money answers?", "Clear")){ stopTimer(); $("#fmTimer").textContent = "0:20"; state.fm = freshFM(); saveState(); renderFast(true); } }
+  else if (a === "reveal"){
+    const c = state.fm.p[p][q];
+    c.shown = !c.shown;
+    if (c.shown){ if (!c.text.trim()) c.text = "—"; fmPts(p,q) > 0 ? sfx.ding() : sfx.buzz(); }
+    saveState(); renderFast(false);
+    if (fmTotal() >= 200 && c.shown) setTimeout(sfx.win, 500);
+  }
+  else if (a === "pts"){
+    const c = state.fm.p[p][q]; if (!c.shown) return;
+    const v = await dialog(`Points for "${c.text}":`, { input: String(fmPts(p,q)), ok: "Set points" });
+    if (v === null) return;
+    const n = parseInt(v, 10);
+    c.ov = isNaN(n) ? null : Math.max(0, n); saveState(); renderFast(false);
+  }
+});
+$("#fmHost").addEventListener("input", e => {
+  const i = e.target.closest("input[data-p]"); if (!i) return;
+  const c = state.fm.p[+i.dataset.p][+i.dataset.q];
+  c.text = i.value; c.ov = null; saveState();
+  if (c.shown) renderFast(false);
+});
+$("#fmHost").addEventListener("keydown", e => {
+  const i = e.target.closest("input[data-p]");
+  if (i && e.key === "Enter"){ e.preventDefault(); const b = i.parentElement.querySelector("[data-fm=reveal]"); if (!state.fm.p[+i.dataset.p][+i.dataset.q].shown) b.click(); }
+});
+
+/* ---------------- editor ---------------- */
+function openEditor(){
+  editorReturn = $("#game").classList.contains("active") ? "game" : $("#fast").classList.contains("active") ? "fast" : "setup";
+  stopTimer(); draft = clone(content); renderEditor(); showScreen("editor"); window.scrollTo(0,0);
+}
+function ansRows(list, rows, key){
+  return Array.from({length:rows}, (_,i) => {
+    const a = list[i] || { a:"", pts:"" };
+    return `<div class="ed-ans"><span>${i+1}</span>
+      <input class="${key}A" placeholder="Answer (extra spellings after /)" value="${esc(a.a)}">
+      <input class="${key}P" type="number" min="0" placeholder="Pts" value="${esc(a.pts)}"></div>`;
+  }).join("");
+}
+function renderEditor(){
+  const total = l => l.reduce((s,a) => s + (+a.pts || 0), 0);
+  $("#editor").innerHTML = `
+    <div class="ed-card"><h3>Game title</h3><input id="edTitle" maxlength="60" value="${esc(draft.title)}"></div>
+    <p class="ed-tip">Answers go highest points first, up to 8 per question. Put other accepted spellings after a slash, like <b>Star / Angel / Tree topper</b>: only the first one shows on the board, and Fast Money uses them all to match what you type.</p>
+    <div class="ed-sec">Main rounds</div>
+    <div class="ed-grid">
+      ${draft.rounds.map((r,ri) => `
+        <div class="ed-card ed-round">
+          <h3>Round ${ri+1} <button class="btn ghost" data-ed="remove" data-r="${ri}" ${draft.rounds.length <= 1 ? "disabled" : ""} title="Remove round">🗑</button></h3>
+          <textarea class="edQ" placeholder="Survey question, e.g. Name something…">${esc(r.q)}</textarea>
+          <div class="ed-meta">Points
+            <select class="edM"><option value="1" ${r.mult===1?"selected":""}>Normal</option><option value="2" ${r.mult===2?"selected":""}>Double ×2</option><option value="3" ${r.mult===3?"selected":""}>Triple ×3</option></select>
+            <span class="ed-sum">Answers add up to ${total(r.answers)}</span>
+          </div>
+          ${ansRows(r.answers, 8, "r")}
+        </div>`).join("")}
+    </div>
+    <div class="row"><button class="btn" data-ed="add">+ Add round</button></div>
+    <div class="ed-sec">Fast Money</div>
+    <div class="ed-grid">
+      ${draft.fastMoney.map((f,q) => `
+        <div class="ed-card ed-fm">
+          <h3>Question ${q+1}</h3>
+          <textarea class="edQ" placeholder="Survey question">${esc(f.q)}</textarea>
+          ${ansRows(f.answers, 6, "f")}
+        </div>`).join("")}
+    </div>
+    <div class="ed-sec">Sounds</div>
+    <p class="ed-tip">Each moment plays a built-in sound unless you choose your own audio file (MP3 or WAV; short clips under 1 MB for effects, any length for the intro song). Your choices are saved in this browser right away. To ship sounds with your GitHub site instead, see SOUND_FILES in the code.</p>
+    <div class="ed-card" id="sndBox"></div>
+    <div class="ed-actions">
+      <button class="btn primary" data-ed="save">💾 Save &amp; close</button>
+      <button class="btn" data-ed="cancel">Cancel</button>
+      <span class="spacer"></span>
+      <button class="btn" data-ed="copy">📋 Copy</button>
+      <button class="btn" data-ed="paste">📋 Paste</button>
+      <button class="btn" data-ed="export">⬇ Export file</button>
+      <button class="btn" data-ed="import">⬆ Import file</button>
+      <button class="btn ghost" data-ed="reset">Reset to defaults</button>
+    </div>`;
+  renderSounds();
+}
+function renderSounds(){
+  const box = $("#sndBox"); if (!box) return;
+  box.innerHTML = SOUND_EVENTS.map(([k,label]) => {
+    const c = customSounds[k], status = c ? `🎵 ${esc(c.name)}` : SOUND_FILES[k] ? `File: ${esc(SOUND_FILES[k])}` : "Built-in sound";
+    return `<div class="snd-row"><span class="snd-l">${label}</span><span class="snd-s" title="${status}">${status}</span>
+      <button class="btn" data-snd="test" data-k="${k}">${k === "intro" && intro.playing ? "■ Stop" : "▶ Test"}</button>
+      <button class="btn" data-snd="pick" data-k="${k}">Choose file…</button>
+      <button class="btn ghost" data-snd="clear" data-k="${k}" ${c ? "" : "disabled"}>Use built-in</button></div>`;
+  }).join("");
+}
+let pendingSnd = null;
+$("#editor").addEventListener("click", async e => {
+  const b = e.target.closest("[data-snd]"); if (!b || b.disabled) return;
+  const k = b.dataset.k, a = b.dataset.snd;
+  if (a === "test" && k === "intro"){ intro.playing ? stopIntro() : startIntro(true); }
+  else if (a === "test"){ stopSounds(); play(k, { force: true }); }
+  else if (a === "pick"){ pendingSnd = k; $("#soundFile").value = ""; $("#soundFile").click(); }
+  else if (a === "clear" && k === "intro"){
+    const was = intro.playing; stopIntro();
+    try { URL.revokeObjectURL(customSounds.intro.src); } catch(err){}
+    delete customSounds.intro; idb.del("intro").catch(() => {}); renderSounds();
+    if (was) startIntro(true);
+  }
+  else if (a === "clear"){ delete customSounds[k]; saveSounds(); renderSounds(); }
+});
+function saveSounds(){
+  const keep = Object.assign({}, customSounds); delete keep.intro;   // the intro song lives in IndexedDB
+  try { localStorage.setItem(KEY_SOUNDS, JSON.stringify(keep)); return true; }
+  catch(e){ return false; }
+}
+$("#soundFile").addEventListener("change", e => {
+  const file = e.target.files[0], k = pendingSnd; if (!file || !k) return;
+  if (k === "intro"){
+    if (file.size > 40 * 1024 * 1024){ tell("That song is over 40 MB. Please pick a smaller MP3."); return; }
+    stopIntro();
+    if (customSounds.intro){ try { URL.revokeObjectURL(customSounds.intro.src); } catch(err){} }
+    customSounds.intro = { name: file.name, src: URL.createObjectURL(file) };
+    idb.set("intro", { name: file.name, blob: file })
+      .catch(() => tell("The intro song will play until you reload the page, but this browser wouldn't save it."));
+    renderSounds(); startIntro(true);
+    return;
+  }
+  if (file.size > 3 * 1024 * 1024){ tell("That file is over 3 MB. Please trim it to a short clip (a few seconds) and try again."); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    customSounds[k] = { name: file.name, src: reader.result };
+    if (!saveSounds()) tell("This sound will play until you reload the page, but it's too big to save in this browser. A shorter clip will save.");
+    renderSounds(); stopSounds(); play(k, { force: true });
+  };
+  reader.readAsDataURL(file);
+});
+function readAnswers(card, key){
+  const as = card.querySelectorAll(`.${key}A`), ps = card.querySelectorAll(`.${key}P`);
+  return [...as].map((a,i) => ({ a: a.value.trim(), pts: parseInt(ps[i].value, 10) || 0 })).filter(x => x.a);
+}
+function collectEditor(){
+  draft.title = $("#edTitle").value.trim() || "Practice Family Feud";
+  draft.rounds = [...document.querySelectorAll(".ed-round")].map(c => ({ q: c.querySelector(".edQ").value.trim(), mult: +c.querySelector(".edM").value, answers: readAnswers(c, "r") }));
+  draft.fastMoney = [...document.querySelectorAll(".ed-fm")].map(c => ({ q: c.querySelector(".edQ").value.trim(), answers: readAnswers(c, "f") }));
+}
+function leaveEditor(){
+  if (state && editorReturn === "game") goGame();
+  else if (state && editorReturn === "fast") goFast();
+  else showSetup();
+}
+$("#editor").addEventListener("click", async e => {
+  const b = e.target.closest("[data-ed]"); if (!b || b.disabled) return;
+  const act = b.dataset.ed;
+  if (act !== "cancel" && act !== "import") collectEditor();
+  if (act === "add"){ draft.rounds.push({ q:"", mult:1, answers:[] }); renderEditor(); }
+  else if (act === "remove"){ if (await ask(`Remove round ${+b.dataset.r + 1}?`, "Remove")){ draft.rounds.splice(+b.dataset.r, 1); renderEditor(); } }
+  else if (act === "save"){
+    content = normalize(draft); store.set(KEY_CONTENT, content); applyTitle();
+    if (state && state.ri >= content.rounds.length){ state.ri = content.rounds.length - 1; state.round = freshRound(); saveState(); }
+    leaveEditor();
+  }
+  else if (act === "cancel") leaveEditor();
+  else if (act === "copy"){
+    const json = JSON.stringify(normalize(draft), null, 2);
+    try { await navigator.clipboard.writeText(json); tell("Questions copied. Paste them into a text file to keep them, or use Paste on another computer."); }
+    catch(err){ dialog("Copying was blocked here. Select all of this text and copy it yourself:", { input: json, area: true, cancel: null }); }
+  }
+  else if (act === "paste"){
+    const txt = await dialog("Paste the questions you copied earlier:", { input: "", area: true, ok: "Import" });
+    if (txt){
+      try { draft = normalize(JSON.parse(txt)); renderEditor(); tell("Questions imported. Click Save to use them."); }
+      catch(err){ tell("Sorry, that text isn't a valid questions list."); }
+    }
+  }
+  else if (act === "export"){
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(normalize(draft), null, 2)], { type:"application/json" }));
+    a.download = "family-feud-questions.json"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  else if (act === "import"){ $("#importFile").value = ""; $("#importFile").click(); }
+  else if (act === "reset"){ if (await ask("Replace everything in the editor with the built-in Christmas surveys?", "Reset")){ draft = normalize(DEFAULT_GAME); renderEditor(); } }
+});
+$("#importFile").addEventListener("change", e => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try { draft = normalize(JSON.parse(reader.result)); renderEditor(); tell("Questions imported. Click Save to use them."); }
+    catch(err){ tell("Sorry, that file isn't a valid questions file."); }
+  };
+  reader.readAsText(file);
+});
+
+/* ---------------- keyboard ---------------- */
+document.addEventListener("keydown", e => {
+  if (!$("#dlg").hidden || !state || !$("#game").classList.contains("active") || !$("#overlay").hidden) return;
+  const tg = e.target;
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === "z" || e.key === "Z") && !(tg && tg.closest && tg.closest("input,textarea"))){ e.preventDefault(); undo(); return; }
+  if ((tg && tg.closest && tg.closest("input,textarea,select")) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[1-8]$/.test(e.key)){ e.preventDefault(); toggleTile(+e.key - 1); }
+  else if (e.key === "x" || e.key === "X"){ e.preventDefault(); strike(); }
+});
+
+/* ---------------- wiring ---------------- */
+$("#btnStart").addEventListener("click", startGame);
+$("#btnIntro").addEventListener("click", () => { gestured = true; intro.playing ? stopIntro() : startIntro(true); });
+$("#btnResume").addEventListener("click", () => state.view === "fast" ? goFast() : goGame());
+$("#btnEdit").addEventListener("click", openEditor);
+$("#btnNew").addEventListener("click", () => newGame(false));
+$("#btnFM").addEventListener("click", startFast);
+$("#btnMain").addEventListener("click", () => { stopTimer(); goGame(); });
+$("#btnSound").addEventListener("click", () => { soundOn = !soundOn; store.set(KEY_SOUND, soundOn); updateSoundBtn(); if (soundOn){ sfx.ding(); if ($("#setup").classList.contains("active")) startIntro(); } else { stopSounds(); stopIntro(); } });
+$("#btnFs").addEventListener("click", () => {
+  try {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen();
+  } catch(e){}
+});
+
+/* ---------------- home-screen winter scene ---------------- */
+function treeSVG(h, cls = ""){
+  const orn = [[50,38,"#e23b48"],[38,62,"#f6cd61"],[60,70,"#fff6cf"],[30,96,"#e23b48"],[52,100,"#f6cd61"],[72,104,"#e23b48"],[44,82,"#fff6cf"],[66,48,"#f6cd61"]];
+  return `<svg class="${cls}" style="height:${h}%" viewBox="0 0 100 140">
+    <rect x="44" y="118" width="12" height="18" rx="2" fill="#6b3e1f"/>
+    <polygon points="50,52 96,124 4,124" fill="url(#gTree2)"/>
+    <polygon points="50,30 86,86 14,86" fill="url(#gTree)"/>
+    <polygon points="50,10 76,52 24,52" fill="url(#gTree)"/>
+    <path d="M6 123q11-7 22-1t22-1 22 1 22-1" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+    <path d="M16 85q8-6 17-1t17-1 17 1 17-1" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M26 51q6-5 12-1t12-1 12 1 12-1" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    <path d="M44 20l6-10 6 10q-6 3-12 0z" fill="#fff" opacity=".9"/>
+    ${orn.map(([x,y,c]) => `<circle class="orn" cx="${x}" cy="${y}" r="3.6" fill="${c}"/>`).join("")}
+    <polygon class="star" points="50,0 53,7 61,7 55,12 57,20 50,15 43,20 45,12 39,7 47,7" fill="#f6cd61" stroke="#fff3c4" stroke-width="1"/>
+  </svg>`;
+}
+function snowmanSVG(h, hat, cls = ""){
+  const top = hat === "top"
+    ? `<rect x="36" y="20" width="28" height="4" rx="2" fill="#1b1b22"/><rect x="40" y="2" width="20" height="19" rx="2" fill="#1b1b22"/><rect x="40" y="15" width="20" height="4" fill="#c41f34"/><circle cx="57" cy="17" r="2" fill="#3fa874"/>`
+    : `<path d="M35 26q0-20 15-20t15 20z" fill="#17784b"/><rect x="33" y="23" width="34" height="7" rx="3" fill="#e9f2ea"/><path d="M38 14h24M36 19h28" stroke="#0d5a33" stroke-width="2"/><circle cx="50" cy="5" r="5" fill="#fff"/>`;
+  return `<svg class="${cls}" style="height:${h}%" viewBox="0 0 100 150">
+    <ellipse cx="50" cy="147" rx="34" ry="4" fill="rgba(0,0,0,.18)"/>
+    <path d="M31 72L9 56M17 62l-7 1M15 60l-2-7" stroke="#5a3418" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <g class="${hat === "top" ? "" : "wave"}"><path d="M69 72L91 56M83 62l7 1M85 60l2-7" stroke="#5a3418" stroke-width="3" stroke-linecap="round" fill="none"/></g>
+    <circle cx="50" cy="117" r="30" fill="url(#gSnow)"/>
+    <circle cx="50" cy="73" r="22" fill="url(#gSnow)"/>
+    <circle cx="50" cy="38" r="16" fill="url(#gSnow)"/>
+    ${[64,75,86].map(y => `<circle cx="50" cy="${y}" r="2.4" fill="#22222b"/>`).join("")}
+    <circle cx="44" cy="34" r="2.2" fill="#22222b"/><circle cx="56" cy="34" r="2.2" fill="#22222b"/>
+    <path d="M50 38l15 3-15 2z" fill="#f08a24"/>
+    ${[[43,44],[46.5,46],[50,46.6],[53.5,46],[57,44]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="1.1" fill="#22222b"/>`).join("")}
+    <rect x="34" y="50" width="32" height="7" rx="3.5" fill="#c41f34"/>
+    <rect x="55" y="53" width="7" height="20" rx="2" fill="#c41f34" transform="rotate(-8 58 53)"/>
+    <path d="M40 50v7M47 50v7M54 50v7M61 50v7M55 61h8M55 67h8" stroke="#f6cd61" stroke-width="1.6" opacity=".85"/>
+    ${top}
+  </svg>`;
+}
+$("#scene").innerHTML =
+  `<div class="grp">${treeSVG(100)}${treeSVG(68, "opt")}${snowmanSVG(66, "top")}</div>` +
+  `<div class="grp">${snowmanSVG(62, "beanie")}${treeSVG(74, "opt")}${treeSVG(96)}</div>`;
+
+/* ---------------- a dog in a jacket, playing in the snow ---------------- */
+(function dog(){
+  const C = { fur:"#c8874a", dark:"#a86d38", light:"#e6b57f", ear:"#8a5428", nose:"#2a1a12", coat:"#c41f34" };
+  const leg = (cls, x, fill) => `<g class="leg ${cls}"><rect x="${x}" y="48" width="9" height="33" rx="4.5" fill="${fill}"/><ellipse cx="${x + 5.5}" cy="81" rx="6.5" ry="4" fill="${fill}"/></g>`;
+  const svg = `<svg viewBox="0 0 132 90" aria-hidden="true">
+    <path class="tail" d="M29 42Q14 38 12 23" stroke="${C.fur}" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+    ${leg("lb2", 42, C.dark)}${leg("lf2", 88, C.dark)}
+    <g class="bod">
+      <ellipse cx="60" cy="46" rx="34" ry="15" fill="${C.fur}"/>
+      <ellipse cx="62" cy="53" rx="26" ry="7" fill="${C.light}"/>
+      <path d="M29 40Q60 23 91 37L93 50Q62 59 29 54Z" fill="${C.coat}"/>
+      <path d="M37 44h48" stroke="#17784b" stroke-width="3" opacity=".9"/>
+      ${[45,55,65,75].map(x => `<circle cx="${x}" cy="39.5" r="1.7" fill="#f6cd61"/>`).join("")}
+      <path d="M89 36Q95 43 93 51" stroke="#fff" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+      <path d="M30 54Q62 60 93 51" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <path d="M84 40Q90 27 98 23L107 33Q98 44 89 48Z" fill="${C.fur}"/>
+      <path d="M92 34Q99 41 106 40" stroke="#17784b" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+      <circle cx="100" cy="42.5" r="2.4" fill="#f6cd61"/>
+      <circle cx="105" cy="25" r="13.5" fill="${C.fur}"/>
+      <ellipse cx="117" cy="30.5" rx="10.5" ry="7" fill="${C.light}"/>
+      <ellipse cx="126.5" cy="27.5" rx="3.6" ry="3" fill="${C.nose}"/>
+      <path d="M119 36q3 2.5 6-1" stroke="#5a3418" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      <path d="M120 37q1.5 6.5 5 1.5" fill="#ff7b8a"/>
+      <circle cx="109" cy="20.5" r="2.5" fill="${C.nose}"/><circle cx="109.8" cy="19.7" r=".8" fill="#fff"/>
+      <path class="ear" d="M99 13Q89 15 91 33Q97 31 101 20Z" fill="${C.ear}"/>
+    </g>
+    ${leg("lb1", 32, C.fur)}${leg("lf1", 78, C.fur)}
+  </svg>`;
+  const scene = $("#scene");
+  const el = document.createElement("div");
+  el.className = "dog run"; el.innerHTML = `<div class="dog-flip">${svg}</div>`;
+  scene.appendChild(el);
+  const flip = el.firstElementChild;
+  let x = innerWidth * .28, dir = 1, mode = "run", until = 0, nextAct = performance.now() + 2500, jumpT = 0, speed = 220, last = performance.now();
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches){
+    el.classList.remove("run"); el.style.transform = `translateX(${x}px)`; return;
+  }
+  const puff = n => {
+    const w = el.offsetWidth;
+    for (let i = 0; i < n; i++){
+      const p = document.createElement("span"), sz = 4 + Math.random()*7;
+      p.className = "puff";
+      p.style.cssText = `left:${x + w*(.2 + Math.random()*.6)}px;bottom:${2 + Math.random()*6}px;width:${sz}px;height:${sz}px;--dx:${(Math.random()*70 - 35).toFixed(0)}px;--dy:${(-12 - Math.random()*40).toFixed(0)}px`;
+      scene.appendChild(p); setTimeout(() => p.remove(), 750);
+    }
+  };
+  const bark = on => {
+    const b = el.querySelector(".bark");
+    if (on && !b){ const s = document.createElement("span"); s.className = "bark"; s.textContent = Math.random() < .5 ? "Woof!" : "Arf arf!"; el.appendChild(s); }
+    if (!on && b) b.remove();
+  };
+  function frame(now){
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if ($("#setup").classList.contains("active")){
+      const W = scene.clientWidth, w = el.offsetWidth; let y = 0;
+      if (mode === "run" || mode === "hop"){
+        x += dir * speed * dt;
+        if (x < 6){ x = 6; dir = 1; } else if (x > W - w - 6){ x = W - w - 6; dir = -1; }
+        if (mode === "run" && Math.random() < dt*1.5) puff(2);       // kick up a little snow while running
+      }
+      if (mode === "hop"){
+        jumpT += dt; const p = jumpT / .62;
+        if (p >= 1){ mode = "run"; el.classList.remove("air"); el.classList.add("run"); puff(12); }
+        else y = -Math.sin(Math.PI * p) * w * .5;
+      }
+      if (mode === "sit" && now > until){ mode = "run"; bark(false); el.classList.add("run"); }
+      if (mode === "run" && now > nextAct){
+        const r = Math.random(); nextAct = now + 1800 + Math.random()*3200;
+        if (r < .42){ mode = "hop"; jumpT = 0; el.classList.remove("run"); el.classList.add("air"); puff(6); }
+        else if (r < .68){ mode = "sit"; until = now + 1300 + Math.random()*1200; el.classList.remove("run"); if (Math.random() < .6) bark(true); }
+        else { dir = -dir; speed = 170 + Math.random()*140; }
+      }
+      el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+      flip.style.transform = `scaleX(${dir})`;
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
+/* ---------------- snow: layered flakes in a gentle wind ---------------- */
+(function snow(){
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cv = $("#snow"); let ctx = null; try { ctx = cv.getContext("2d"); } catch(e){}
+  if (!ctx) return;
+  let w = 0, h = 0, t = 0; const flakes = [];
+  const make = top => { const z = Math.random();     // z: 0 = far away, 1 = close
+    return { x: Math.random()*w, y: top ? -8 - Math.random()*40 : Math.random()*h, z,
+             r: .7 + z*z*4.2, s: .3 + z*1.3, d: Math.random()*6.28, sw: .15 + Math.random()*.55, a: .3 + z*.6 }; };
+  const resize = () => {
+    w = cv.width = innerWidth; h = cv.height = innerHeight;
+    const n = Math.min(600, Math.max(180, Math.round(w*h/3300)));
+    while (flakes.length < n) flakes.push(make(false));
+    flakes.length = n;
+  };
+  resize(); addEventListener("resize", resize);
+  (function tick(){
+    t += .004; const wind = Math.sin(t)*.45 + Math.sin(t*2.7)*.15;
+    ctx.clearRect(0,0,w,h); ctx.fillStyle = "#ffffff";
+    for (const f of flakes){
+      f.y += f.s; f.d += .012; f.x += Math.sin(f.d)*f.sw + wind*(.35 + f.z);
+      if (f.y > h + 6) Object.assign(f, make(true));
+      if (f.x > w + 6) f.x = -6; else if (f.x < -6) f.x = w + 6;
+      ctx.globalAlpha = f.a; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(tick);
+  })();
+})();
+
+/* ---------------- start ---------------- */
+applyTitle(); updateSoundBtn();
+if (state) (state.view === "fast" ? goFast() : goGame()); else showSetup();
+}
+</script>
+</body>
+</html>
