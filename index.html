@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Practice Family Feud</title>
-<meta name="claude:search" content="A practice copy of a Family Feud party game for testing, with everyday survey questions. Two families guess the top survey answers on a festive board, the host reveals answers, gives strikes and steals and awards points, with double and triple rounds and a Fast Money finale. Every question is editable. Similar to the TV game show Family Feud.">
+<title>Christmas Family Feud</title>
+<meta name="claude:search" content="A Christmas-themed Family Feud party game you host on a TV or laptop. Two families guess the top survey answers on a festive board, the host reveals answers, gives strikes with a buzzer and awards each round's points, with double and triple rounds and a Fast Money finale. Every survey question is editable. Similar to the TV game show Family Feud.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,900&family=Rubik:wght@800&family=Shrikhand&family=Oswald:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -97,7 +97,7 @@
 
 <div id="app">
   <header>
-    <h1 id="gameTitle" class="logo" aria-label="Practice Family Feud"><span class="marq"><span class="logo-top">Practice</span><span class="logo-main">Family Feud</span></span></h1>
+    <h1 id="gameTitle" class="logo" aria-label="Christmas Family Feud"><span class="marq"><span class="logo-top">Christmas</span><span class="logo-main">Family Feud</span></span></h1>
     <div class="hdr-btns">
       <button class="btn gold" id="btnFM" hidden>💰 Fast Money</button>
       <button class="btn" id="btnMain" hidden>↩ Main game</button>
@@ -174,6 +174,7 @@
       <div class="row">
         <button class="btn primary" id="btnStart">Start game 🎁</button>
         <button class="btn" id="btnResume" hidden>Resume saved game</button>
+        <button class="btn ghost" id="btnClearNames" title="Empty both family names and player lists">✕ Clear all names</button>
       </div>
     </div>
   </section>
@@ -251,7 +252,7 @@
     .fm-timer{font:700 clamp(2rem,4.5vw,3.4rem) Oswald,sans-serif;color:var(--gold);min-width:110px;text-align:center}
     .fm-timer.done{color:#ff9b9b}
     .fm-board{width:min(1100px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 18px;background:#020a06;border:4px solid var(--gold);border-radius:18px;padding:12px}
-    .fm-cell{display:flex;min-height:56px;border-radius:8px;overflow:hidden;background:linear-gradient(180deg,var(--green-hi),var(--green));border:2px solid rgba(255,255,255,.12)}
+    .fm-cell{display:flex;min-height:48px;border-radius:8px;overflow:hidden;background:linear-gradient(180deg,var(--green-hi),var(--green));border:2px solid rgba(255,255,255,.12)}
     .fm-cell .t{flex:1;display:flex;align-items:center;padding:0 14px;font:700 clamp(1rem,2.1vw,1.6rem) Oswald,sans-serif;text-transform:uppercase}
     .fm-cell .p{min-width:clamp(54px,7vw,84px);display:grid;place-items:center;background:var(--green-dark);color:var(--gold);font:700 clamp(1.1rem,2.3vw,1.8rem) Oswald,sans-serif;border:none;cursor:pointer}
     .fm-cell.shown{background:linear-gradient(180deg,#fffaf0,var(--cream));color:#3a0c10;animation:zoom .3s ease-out}
@@ -265,20 +266,36 @@
     .fm-q .qt{font-weight:600}
     .fm-in{display:flex;gap:6px}
     .fm-in .btn{padding:8px 10px;flex:none}
+    .fm-qcard{width:min(1100px,100%);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:16px 18px;
+      background:linear-gradient(180deg,rgba(23,120,75,.9),rgba(8,51,31,.95));border:3px solid var(--gold);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+    .fm-qtext{font:700 clamp(1.4rem,3.4vw,2.6rem)/1.15 Oswald,sans-serif;text-transform:uppercase;text-shadow:2px 2px 0 rgba(0,0,0,.45);animation:zoom .3s ease-out}
+    .fm-qtext.wait{text-transform:none;color:var(--gold)}
+    .fm-dots{display:flex;gap:6px}
+    .fm-dots i{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.2)}
+    .fm-dots i.on{background:var(--gold)} .fm-dots i.cur{box-shadow:0 0 0 3px rgba(246,205,97,.45)}
+    .fm-q .qt.locked{color:var(--muted);font-weight:600}
+    .fm-q.cur{background:rgba(246,205,97,.08);border-radius:8px}
+    .fm-in{position:relative}
+    .fm-in input.dup{border-color:var(--red);background:rgba(226,70,79,.18)}
+    .fm-dup{position:absolute;left:8px;top:100%;margin-top:2px;font:700 .75rem Inter,sans-serif;color:#ff9b9b;white-space:nowrap}
+    .fm-q{padding-bottom:14px}
+    .fm-hidden{flex:1;display:flex;align-items:center;gap:6px;padding:9px 11px;border-radius:8px;border:1px dashed rgba(255,255,255,.25);color:var(--muted);font-weight:600}
     @media (max-width:760px){.fm-q{grid-template-columns:1fr}}
   </style>
   <section id="fast" class="screen">
     <div class="fm-top">
       <div class="fm-total"><span class="bank-label">Total</span><b id="fmTotal">0</b></div>
-      <div class="fm-timer" id="fmTimer">0:20</div>
-      <button class="btn" data-fm="t20">⏱ 20 s</button>
-      <button class="btn" data-fm="t25">⏱ 25 s</button>
+      <div class="fm-timer" id="fmTimer">0:30</div>
+      <button class="btn" data-fm="t30" title="Player 1">⏱ 30 s</button>
+      <button class="btn" data-fm="t35" title="Player 2 (also hides Player 1's answers)">⏱ 35 s</button>
       <button class="btn" data-fm="tstop">Stop</button>
       <button class="btn" data-fm="dup">🔁 Duplicate buzz</button>
       <button class="btn" data-fm="hide" id="fmHideBtn">🙈 Hide player 1</button>
+      <button class="btn gold" data-fm="finish">🏁 Show result</button>
       <button class="btn ghost" data-fm="reset">Reset Fast Money</button>
     </div>
     <div id="fmWin"></div>
+    <div class="fm-qcard" id="fmQ" aria-live="polite"></div>
     <div class="fm-board" id="fmBoard"></div>
     <div class="fm-host">
       <h3>Host: type each answer, then press Reveal</h3>
@@ -314,6 +331,22 @@
   .overlay[hidden]{display:none}
   #ov{width:min(900px,100%);text-align:center}
   .big-title{font:700 clamp(2.4rem,7vw,5.5rem)/1.05 Oswald,sans-serif;text-transform:uppercase;color:var(--gold);text-shadow:5px 5px 0 var(--red-dark),0 0 40px rgba(246,205,97,.4);animation:xpop .6s cubic-bezier(.2,1.6,.4,1)}
+  .overlay.party{background:radial-gradient(ellipse at center,#2a9d5c,var(--green-dark) 75%)}
+  .win-wrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center}
+  .win-img{width:min(64vh,560px,90vw);height:auto;filter:drop-shadow(0 18px 30px rgba(0,0,0,.45));animation:winpop .8s cubic-bezier(.2,1.5,.4,1)}
+  .win-img.small{width:min(34vh,260px)}
+  .win-title{margin-top:-1vh}
+  .win-fam{font:800 clamp(1.4rem,3.6vw,2.8rem)/1.15 Rubik,Oswald,sans-serif;color:#fff;text-shadow:3px 3px 0 var(--red-dark);margin-top:1.5vh;animation:zoom .5s .3s both}
+  .win-rays{transform-origin:200px 190px;animation:spin 18s linear infinite}
+  .win-bill{animation:float 2.4s ease-in-out infinite alternate}
+  .win-spark{animation:orn 1.6s ease-in-out infinite}
+  @keyframes winpop{from{transform:scale(.2) rotate(-12deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes float{from{transform:translateY(0)}to{transform:translateY(-10px)}}
+  @keyframes orn{0%,100%{opacity:1}50%{opacity:.35}}
+  .confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .confetti i{position:absolute;top:-6vh;border-radius:2px;animation:fall linear infinite}
+  @keyframes fall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--sway),112vh) rotate(720deg)}}
   .results{display:grid;gap:10px;max-width:640px;margin:4vh auto 0}
   .res-row{display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,.3);border-radius:12px;padding:12px 18px;font:700 clamp(1.2rem,2.4vw,1.8rem) Oswald,sans-serif}
   .res-row.win{background:rgba(246,205,97,.22);border:2px solid var(--gold)}
@@ -366,50 +399,99 @@
    The point values are made-up "survey" numbers for a party game.
    ===================================================================== */
 const DEFAULT_GAME = {
-  title: "Practice Family Feud",
+  title: "Christmas Family Feud",
   rounds: [
-    { q: "Name a pet people keep at home", mult: 1, answers: [
-      { a: "Dog / Puppy", pts: 40 }, { a: "Cat / Kitten", pts: 30 }, { a: "Fish / Goldfish", pts: 10 },
-      { a: "Bird / Parrot", pts: 7 }, { a: "Hamster", pts: 5 }, { a: "Rabbit / Bunny", pts: 4 } ]},
-    { q: "Name a breakfast food", mult: 1, answers: [
-      { a: "Eggs", pts: 32 }, { a: "Cereal", pts: 20 }, { a: "Pancakes", pts: 15 }, { a: "Bacon", pts: 12 },
-      { a: "Toast", pts: 8 }, { a: "Waffles", pts: 6 }, { a: "Oatmeal", pts: 4 } ]},
-    { q: "Name something you take to the beach", mult: 1, answers: [
-      { a: "Towel", pts: 30 }, { a: "Sunscreen / Sunblock", pts: 25 }, { a: "Umbrella", pts: 12 },
-      { a: "Cooler / Drinks", pts: 10 }, { a: "Chair / Beach chair", pts: 8 }, { a: "Sunglasses", pts: 7 } ]},
-    { q: "Name a yellow fruit", mult: 1, answers: [
-      { a: "Banana", pts: 55 }, { a: "Lemon", pts: 25 }, { a: "Pineapple", pts: 8 }, { a: "Mango", pts: 5 }, { a: "Yellow apple / Apple", pts: 3 } ]},
-    { q: "Name a sport played with a ball", mult: 1, answers: [
-      { a: "Basketball", pts: 28 }, { a: "Football", pts: 25 }, { a: "Soccer", pts: 18 }, { a: "Baseball", pts: 14 },
-      { a: "Tennis", pts: 7 }, { a: "Volleyball", pts: 4 }, { a: "Golf", pts: 2 } ]},
-    { q: "Name something people do when they can't sleep", mult: 2, answers: [
-      { a: "Read / Read a book", pts: 26 }, { a: "Watch TV / TV", pts: 22 }, { a: "Scroll on their phone / Phone", pts: 18 },
-      { a: "Count sheep", pts: 12 }, { a: "Drink warm milk / Tea / Milk", pts: 8 }, { a: "Get a snack / Eat / Snack", pts: 6 } ]},
-    { q: "Name something you'd find in a kitchen junk drawer", mult: 2, answers: [
-      { a: "Batteries", pts: 24 }, { a: "Scissors", pts: 18 }, { a: "Rubber bands", pts: 15 }, { a: "Pens / Pencils", pts: 12 },
-      { a: "Takeout menus / Menus", pts: 10 }, { a: "Tape", pts: 8 }, { a: "Keys", pts: 6 } ]},
-    { q: "Name a reason you might be late to work", mult: 3, answers: [
-      { a: "Traffic", pts: 45 }, { a: "Overslept / Alarm didn't go off", pts: 30 }, { a: "Car trouble / Flat tire", pts: 10 },
-      { a: "Bad weather / Weather", pts: 6 }, { a: "Kids", pts: 4 }, { a: "Lost keys / Keys", pts: 3 } ]}
+    { q: "Name something people hang on a Christmas tree", mult: 1, answers: [
+      { a: "Ornaments / Baubles / Balls", pts: 36 },
+      { a: "Lights", pts: 24 },
+      { a: "Tinsel", pts: 12 },
+      { a: "Candy canes", pts: 9 },
+      { a: "Star / Angel / Tree topper", pts: 8 },
+      { a: "Garland", pts: 6 }
+    ]},
+    { q: "Name something kids leave out for Santa on Christmas Eve", mult: 1, answers: [
+      { a: "Cookies", pts: 45 },
+      { a: "Milk", pts: 30 },
+      { a: "Carrots / Reindeer food", pts: 9 },
+      { a: "Letter / Note", pts: 6 },
+      { a: "Hot cocoa", pts: 4 },
+      { a: "Eggnog", pts: 3 }
+    ]},
+    { q: "Name a Christmas movie everyone has seen", mult: 1, answers: [
+      { a: "Home Alone", pts: 30 },
+      { a: "Elf", pts: 22 },
+      { a: "The Grinch / How the Grinch Stole Christmas / Grinch", pts: 12 },
+      { a: "A Christmas Story", pts: 10 },
+      { a: "It's a Wonderful Life / Wonderful Life", pts: 8 },
+      { a: "The Polar Express / Polar Express", pts: 7 },
+      { a: "Christmas Vacation / National Lampoon's Christmas Vacation / National Lampoon", pts: 5 }
+    ]},
+    { q: "Name something you might find in a Christmas stocking", mult: 1, answers: [
+      { a: "Candy / Chocolate / Sweets", pts: 35 },
+      { a: "Small toys / Toys", pts: 18 },
+      { a: "Orange / Fruit / Tangerine", pts: 12 },
+      { a: "Gift card / Money / Cash", pts: 10 },
+      { a: "Socks", pts: 8 },
+      { a: "Coal", pts: 7 }
+    ]},
+    { q: "Name a popular Christmas song", mult: 1, answers: [
+      { a: "Jingle Bells", pts: 30 },
+      { a: "All I Want for Christmas Is You / All I Want for Christmas", pts: 22 },
+      { a: "White Christmas", pts: 12 },
+      { a: "Silent Night", pts: 10 },
+      { a: "Rudolph the Red-Nosed Reindeer / Rudolph", pts: 9 },
+      { a: "Frosty the Snowman / Frosty", pts: 7 },
+      { a: "Deck the Halls", pts: 5 }
+    ]},
+    { q: "Name one of Santa's reindeer", mult: 2, answers: [
+      { a: "Rudolph", pts: 35 },
+      { a: "Dasher", pts: 15 },
+      { a: "Prancer", pts: 11 },
+      { a: "Comet", pts: 9 },
+      { a: "Blitzen", pts: 8 },
+      { a: "Dancer", pts: 7 },
+      { a: "Donner", pts: 5 },
+      { a: "Vixen", pts: 4 }
+    ]},
+    { q: "Name something that can go wrong on Christmas Day", mult: 2, answers: [
+      { a: "Burn the dinner / Burnt turkey / Burn the food", pts: 30 },
+      { a: "Lights stop working / Lights go out / Power outage", pts: 19 },
+      { a: "Family fight / Argument / Arguing", pts: 15 },
+      { a: "Tree falls over / Tree falls / Christmas tree falls", pts: 12 },
+      { a: "Toy breaks / Gift breaks / Broken present", pts: 9 },
+      { a: "Forgot batteries / No batteries / Batteries", pts: 7 },
+      { a: "Snowstorm / Bad weather / Travel delays", pts: 5 }
+    ]},
+    { q: "Name something people do on Christmas morning", mult: 3, answers: [
+      { a: "Open presents / Open gifts / Presents", pts: 52 },
+      { a: "Eat breakfast / Breakfast", pts: 14 },
+      { a: "Go to church / Church", pts: 10 },
+      { a: "Drink coffee / Coffee", pts: 8 },
+      { a: "Take pictures / Photos", pts: 6 },
+      { a: "Call family / Visit family", pts: 4 }
+    ]}
   ],
   fastMoney: [
-    { q: "Name a color of the rainbow", answers: [
-      { a: "Red", pts: 30 }, { a: "Blue", pts: 25 }, { a: "Green", pts: 18 }, { a: "Yellow", pts: 12 }, { a: "Purple / Violet", pts: 8 } ]},
-    { q: "Name something you do every morning", answers: [
-      { a: "Brush teeth / Brush my teeth", pts: 35 }, { a: "Shower", pts: 25 }, { a: "Drink coffee / Coffee", pts: 20 },
-      { a: "Eat breakfast / Breakfast", pts: 12 }, { a: "Get dressed", pts: 6 } ]},
-    { q: "Name a farm animal", answers: [
-      { a: "Cow", pts: 40 }, { a: "Pig", pts: 25 }, { a: "Chicken / Hen", pts: 18 }, { a: "Horse", pts: 10 }, { a: "Sheep", pts: 5 } ]},
-    { q: "Name a pizza topping", answers: [
-      { a: "Pepperoni", pts: 50 }, { a: "Cheese / Extra cheese", pts: 20 }, { a: "Sausage", pts: 12 }, { a: "Mushrooms", pts: 10 }, { a: "Pineapple", pts: 5 } ]},
-    { q: "Name something with wheels", answers: [
-      { a: "Car", pts: 45 }, { a: "Bike / Bicycle", pts: 25 }, { a: "Bus", pts: 10 }, { a: "Skateboard", pts: 8 }, { a: "Truck", pts: 7 } ]}
+    { q: "Name a Christmas color", answers: [
+      { a: "Red", pts: 50 }, { a: "Green", pts: 35 }, { a: "Gold", pts: 7 }, { a: "White", pts: 5 }, { a: "Silver", pts: 3 } ]},
+    { q: "Name a winter activity", answers: [
+      { a: "Sledding / Sledging", pts: 30 }, { a: "Skiing", pts: 25 }, { a: "Ice skating / Skating", pts: 20 },
+      { a: "Building a snowman / Snowman", pts: 13 }, { a: "Snowball fight / Snowballs", pts: 8 } ]},
+    { q: "Name something associated with Rudolph", answers: [
+      { a: "Red nose / Nose", pts: 60 }, { a: "Santa / Santa's sleigh / Sleigh", pts: 15 }, { a: "Reindeer", pts: 10 },
+      { a: "Fog", pts: 8 }, { a: "Misfit toys / Island of Misfit Toys", pts: 4 } ]},
+    { q: "Name a Christmas dessert", answers: [
+      { a: "Cookies / Sugar cookies", pts: 35 }, { a: "Pie / Pumpkin pie / Apple pie", pts: 25 }, { a: "Fruitcake", pts: 15 },
+      { a: "Gingerbread / Gingerbread house", pts: 12 }, { a: "Candy canes / Candy cane", pts: 6 } ]},
+    { q: "Name something people do at a holiday party", answers: [
+      { a: "Eat / Food", pts: 30 }, { a: "Drink", pts: 25 }, { a: "Exchange gifts / Gift exchange / White elephant / Secret Santa", pts: 20 },
+      { a: "Sing carols / Sing / Karaoke", pts: 12 }, { a: "Dance / Dancing", pts: 8 } ]}
   ]
 };
 
 /* ===================================================================== */
 {
-const KEY_CONTENT = "testFeud.content.v1", KEY_STATE = "testFeud.state.v1", KEY_SOUND = "testFeud.sound";
+const KEY_CONTENT = "xmasFeud.content.v1", KEY_STATE = "xmasFeud.state.v1", KEY_SOUND = "xmasFeud.sound";
 const store = {
   get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
   set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
@@ -433,7 +515,7 @@ function normalize(raw){
   const fm = (Array.isArray(g.fastMoney) ? g.fastMoney : []).slice(0,5)
     .map(r => ({ q: String((r && r.q) || "").trim(), answers: normAnswers(r && r.answers, 8) }));
   while (fm.length < 5) fm.push({ q: "", answers: [] });
-  return { title: String(g.title || "Practice Family Feud"), rounds: rounds.length ? rounds : clone(DEFAULT_GAME.rounds), fastMoney: fm };
+  return { title: String(g.title || "Christmas Family Feud"), rounds: rounds.length ? rounds : clone(DEFAULT_GAME.rounds), fastMoney: fm };
 }
 
 let content = normalize(store.get(KEY_CONTENT) || DEFAULT_GAME);
@@ -444,8 +526,8 @@ let soundOn = store.get(KEY_SOUND) !== false;
 let draft = null, editorReturn = "setup", lastFlip = -1, timer = null;
 const saveState = () => state ? store.set(KEY_STATE, state) : store.del(KEY_STATE);
 const freshRound = () => ({ revealed:{}, bank:{}, strikes:0, awardedTo:null, awardedPts:0, phase:"faceoff", control:null });
-const KEY_SETUP = "testFeud.setup.v1";
-const freshFM = () => ({ p:[0,1].map(() => Array.from({length:5}, () => ({ text:"", shown:false, ov:null }))), hide1:false });
+const KEY_SETUP = "xmasFeud.setup.v1";
+const freshFM = () => ({ p:[0,1].map(() => Array.from({length:5}, () => ({ text:"", shown:false, ov:null }))), hide1:false, player:0, qi:-1 });
 
 /* ---------------- sounds ----------------
    Each moment uses, in order: a file picked in "Edit questions → Sounds"
@@ -459,7 +541,7 @@ const SOUND_EVENTS = [
   ["round", "Start of each round"], ["reveal", "Answer revealed"], ["strike", "Strike / wrong answer"],
   ["fastmoney", "Fast Money begins"], ["timeup", "Fast Money time's up"], ["win", "Points awarded / winner"]
 ];
-const KEY_SOUNDS = "testFeud.sounds.v1";
+const KEY_SOUNDS = "xmasFeud.sounds.v1";
 let customSounds = store.get(KEY_SOUNDS) || {};
 
 let AC = null;
@@ -529,6 +611,7 @@ function startIntro(force){
   if ((!soundOn && !force) || intro.playing) return;
   intro.playing = true; updateIntroBtn();
   const src = introSrc();
+  if (src && playIntroLoop(src)) return;
   if (src){
     const a = intro.audio = new Audio(src);
     a.loop = true; a.volume = .75;
@@ -541,10 +624,34 @@ function startIntro(force){
     });
   } else synthIntro();
 }
+// Play a song file through Web Audio with loop=true: no gap at the loop point (an <audio loop> leaves one).
+function playIntroLoop(src){
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch(e){ return false; }
+  if (!gestured && AC.state !== "running") return false;
+  const token = intro.token = {};
+  const start = buf => {
+    if (intro.token !== token || !intro.playing) return;
+    const g = intro.gain = AC.createGain(), t = AC.currentTime;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.8, t + .6); g.connect(AC.destination);
+    const sN = AC.createBufferSource(); sN.buffer = buf; sN.loop = true; sN.connect(g); sN.start(t);
+    g.srcNode = sN;
+  };
+  if (intro.cache && intro.cache.src === src){ start(intro.cache.buf); return true; }
+  fetch(src).then(r => { if (!r.ok) throw new Error("missing"); return r.arrayBuffer(); })
+    .then(ab => new Promise((res, rej) => AC.decodeAudioData(ab, res, rej)))
+    .then(buf => { intro.cache = { src, buf }; start(buf); })
+    .catch(() => {                                     // can't decode or fetch: fall back to a plain <audio> loop
+      if (intro.token !== token || !intro.playing) return;
+      const a = intro.audio = new Audio(src); a.loop = true; a.volume = .75;
+      Promise.resolve(a.play()).catch(() => { if (intro.audio === a){ intro.audio = null; synthIntro(); } });
+    });
+  return true;
+}
 function stopIntro(){
   clearTimeout(intro.timer);
   const a = intro.audio, g = intro.gain;
-  intro.playing = false; intro.audio = null; intro.gain = null; updateIntroBtn();
+  intro.playing = false; intro.audio = null; intro.gain = null; intro.token = null; updateIntroBtn();
+  if (g && g.srcNode) setTimeout(() => { try { g.srcNode.stop(); } catch(e){} }, 650);
   if (a){ let v = a.volume; const iv = setInterval(() => { v -= .08; if (v <= 0){ clearInterval(iv); try { a.pause(); } catch(e){} } else a.volume = v; }, 40); }
   if (g && AC){ try { const t = AC.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0.0001, t + .5); } catch(e){} setTimeout(() => { try { g.disconnect(); } catch(e){} }, 700); }
 }
@@ -567,69 +674,72 @@ function synthIntro(){
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch(e){ return; }
   if (!gestured && AC.state !== "running"){ intro.playing = false; updateIntroBtn(); return; }
   if (!noiseBuf){
-    noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = Math.random()*2 - 1;
   }
-  const g = intro.gain = AC.createGain(); g.gain.value = .6;
-  const comp = AC.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 6; comp.attack.value = .003; comp.release.value = .2;
+  const now = AC.currentTime;
+  const g = intro.gain = AC.createGain();
+  g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(.5, now + 1.2);           // gentle fade-in
+  const comp = AC.createDynamicsCompressor();                                              // light glue, no pumping
+  comp.threshold.value = -9; comp.knee.value = 14; comp.ratio.value = 2.2; comp.attack.value = .012; comp.release.value = .35;
   g.connect(comp); comp.connect(AC.destination);
   g.disconnect = (orig => function(){ try { comp.disconnect(); } catch(e){} return orig.apply(this, arguments); })(g.disconnect);
 
-  const beat = 60 / 88, swing = beat * .09;     // 88 BPM, lazy swing on the off-beat hats
-  const env = (node, t, vol, a, d) => { node.gain.setValueAtTime(0.0001, t); node.gain.exponentialRampToValueAtTime(vol, t + a); node.gain.exponentialRampToValueAtTime(0.0001, t + d); };
-  const osc = (type, f, t, d, vol, a = .005, to = null, toT = .05) => {
+  const beat = 60 / 88, swing = beat * .055;
+  // smooth voice: soft attack, gentle sustain, curved release (no clicks)
+  const voice = (type, f, t, dur, vol, a = .012, rel = .25, f2 = null, ft = .05) => {
     const o = AC.createOscillator(), v = AC.createGain();
-    o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + toT);
-    env(v, t, vol, a, d); o.connect(v); v.connect(g); o.start(t); o.stop(t + d + .05);
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + ft);
+    v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(vol, t + a);
+    v.gain.setTargetAtTime(vol * .6, t + a, Math.max(.05, dur * .5));
+    v.gain.setTargetAtTime(0, t + dur, rel / 3);
+    o.connect(v); v.connect(g); o.start(t); o.stop(t + dur + rel * 2 + .05);
   };
-  const noise = (t, d, vol, type, freq, q = .8) => {
+  const noise = (t, vol, tc, type, freq, q = .7) => {
     const src = AC.createBufferSource(), f = AC.createBiquadFilter(), v = AC.createGain();
-    src.buffer = noiseBuf; src.playbackRate.value = .9 + Math.random()*.2;
-    f.type = type; f.frequency.value = freq; f.Q.value = q;
-    env(v, t, vol, .002, d); src.connect(f); f.connect(v); v.connect(g);
-    src.start(t, Math.random()*.5); src.stop(t + d + .05);
+    src.buffer = noiseBuf; f.type = type; f.frequency.value = freq; f.Q.value = q;
+    v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(vol, t + .002); v.gain.setTargetAtTime(0, t + .004, tc);
+    src.connect(f); f.connect(v); v.connect(g); src.start(t, Math.random()); src.stop(t + tc*8 + .05);
   };
-  const kick  = t => { osc("sine", 140, t, .42, .95, .003, 42, .11); noise(t, .02, .25, "lowpass", 1200); };
-  const snare = t => { noise(t, .22, .42, "bandpass", 1900, .6); noise(t, .12, .22, "highpass", 5000); osc("triangle", 185, t, .1, .22); };
-  const hat   = (t, open) => noise(t, open ? .28 : .045, open ? .1 : .085, "highpass", 7500);
-  const keys  = (f, t, d, vol) => { osc("sine", f, t, d, vol, .01); osc("triangle", f*2.003, t, d*.45, vol*.22, .005); osc("sine", f*3.01, t, .25, vol*.08, .002); };
-  const b808  = (f, t, d) => osc("sine", f*1.9, t, d, .55, .004, f, .06);
+  const kick  = t => voice("sine", 115, t, .14, .85, .003, .3, 44, .1);
+  const snare = t => { noise(t, .26, .06, "bandpass", 1800); voice("triangle", 190, t, .05, .12, .002, .1); };
+  const hat   = (t, open, accent) => noise(t, accent ? .055 : .038, open ? .07 : .016, "highpass", 8000);
+  const keys  = (f, t, dur, vol) => { voice("sine", f, t, dur, vol, .012, .3); voice("triangle", f*2, t, dur*.5, vol*.16, .008, .2); };
+  const pad   = (f, t, dur) => { voice("triangle", f, t, dur, .03, .09, .5); voice("sine", f*1.003, t, dur, .025, .09, .5); };
+  const b808  = (f, t, dur) => voice("sine", f*1.5, t, dur, .3, .006, .25, f, .06);
   const scratch = t => {
     [[0,.11,1.8,.6],[.13,.09,.7,1.6],[.24,.12,1.7,.5]].forEach(([o,d,a,b]) => {
       const src = AC.createBufferSource(), f = AC.createBiquadFilter(), v = AC.createGain();
       src.buffer = noiseBuf; f.type = "bandpass"; f.Q.value = 6;
       f.frequency.setValueAtTime(900*a, t+o); f.frequency.exponentialRampToValueAtTime(900*b, t+o+d);
       src.playbackRate.setValueAtTime(a, t+o); src.playbackRate.linearRampToValueAtTime(b, t+o+d);
-      env(v, t+o, .5, .01, d); src.connect(f); f.connect(v); v.connect(g); src.start(t+o); src.stop(t+o+d+.05);
+      v.gain.setValueAtTime(0, t+o); v.gain.linearRampToValueAtTime(.35, t+o+.01); v.gain.setTargetAtTime(0, t+o+d*.6, d/4);
+      src.connect(f); f.connect(v); v.connect(g); src.start(t+o); src.stop(t+o+d+.1);
     });
   };
+  // melody notes with their start beat in the 64-beat loop
+  let mb = 0; const mel = JB.melody.map(([f,b]) => { const n = { f, b, st: mb }; mb += b; return n; });
 
-  const song = t0 => {
-    scratch(t0);
-    const start = t0 + 4*beat * .25;           // short pickup bar so the scratch lands first
-    // melody on electric piano
-    let t = start;
-    for (const [f,b] of JB.melody){ keys(f, t, Math.max(.3, b*beat*.95), .2); t += b*beat; }
-    // drums, chords and bass, bar by bar
-    JB.bars.forEach((ch, bar) => {
-      const b0 = start + bar*4*beat, fill = bar % 8 === 7;
-      [0, 1.75, 2.5].forEach(x => kick(b0 + x*beat));
-      snare(b0 + 1*beat); snare(b0 + 3*beat);
-      if (fill){ snare(b0 + 3.5*beat); snare(b0 + 3.75*beat); }
-      for (let e = 0; e < 8; e++) hat(b0 + e*beat/2 + (e % 2 ? swing : 0), e === 7 && !fill);
-      JB.chords[ch].forEach(f => { keys(f, b0, beat*1.4, .055); keys(f, b0 + 1.5*beat + swing, beat*1.8, .045); });
-      b808(JB.bass[ch], b0, beat*1.6); b808(JB.bass[ch], b0 + 2.5*beat, beat*1.3);
-      for (let c = 0; c < 5; c++) noise(b0 + Math.random()*4*beat, .006, .05 + Math.random()*.05, "highpass", 2500);   // vinyl crackle
-    });
-    return (start - t0) + JB.bars.length*4*beat;
+  const playBar = (bar, b0) => {
+    const ch = JB.bars[bar], fill = bar % 8 === 7;
+    kick(b0); kick(b0 + 2.5*beat); if (bar % 2) kick(b0 + 3.5*beat);
+    snare(b0 + beat); snare(b0 + 3*beat);
+    if (fill){ noise(b0 + 3.5*beat, .14, .05, "bandpass", 1800); noise(b0 + 3.75*beat, .18, .05, "bandpass", 1800); }
+    for (let e = 0; e < 8; e++) hat(b0 + e*beat/2 + (e % 2 ? swing : 0), e === 7 && !fill, e % 2 === 0);
+    JB.chords[ch].forEach(f => pad(f, b0, 4*beat*.96));
+    b808(JB.bass[ch], b0, beat*1.7); b808(JB.bass[ch], b0 + 2.5*beat, beat*1.3);
+    for (const n of mel) if (n.st >= bar*4 && n.st < bar*4 + 4)
+      keys(n.f, b0 + (n.st - bar*4)*beat, n.b*beat*.93, .16);
   };
-  let next = AC.currentTime + .1;
-  const loop = () => {
+  // schedule a little ahead, bar by bar, so the loop is seamless and never stutters
+  scratch(now + .1);
+  let bar = 0, next = now + .1 + beat;
+  const pump = () => {
     if (!intro.playing || intro.gain !== g) return;
-    next += song(next);
-    intro.timer = setTimeout(loop, Math.max(0, (next - AC.currentTime - 2) * 1000));
+    while (next < AC.currentTime + 1.6){ playBar(bar % 16, next); next += 4*beat; bar++; }
+    intro.timer = setTimeout(pump, 200);
   };
-  loop();
+  pump();
 }
 const onGesture = e => {
   if (gestured) return;
@@ -647,7 +757,7 @@ const idb = {
     if (this.db) return Promise.resolve(this.db);
     return new Promise((res, rej) => {
       try {
-        const r = indexedDB.open("testFeud", 1);
+        const r = indexedDB.open("xmasFeud", 1);
         r.onupgradeneeded = () => r.result.createObjectStore("files");
         r.onsuccess = () => res(this.db = r.result); r.onerror = () => rej(r.error);
       } catch(e){ rej(e); }
@@ -726,8 +836,8 @@ const HOLLY = cls => `<svg class="holly ${cls}" viewBox="0 0 60 40" aria-hidden=
   <circle cx="25.5" cy="25" r="4.6" fill="#d7263d"/><circle cx="34.5" cy="25" r="4.6" fill="#c41f34"/><circle cx="30" cy="18.5" r="4.6" fill="#e23b48"/>
   <circle cx="28.5" cy="17" r="1.3" fill="#fff" opacity=".7"/></svg>`;
 function applyTitle(){
-  // "Practice Family Feud" -> small gold "Christmas" over a big retro "Family Feud"
-  const t = content.title, m = t.match(/^(.*?(?:christmas|xmas|holiday|practice|test)\S*)\s+(.+)$/i);
+  // "Christmas Family Feud" -> small gold "Christmas" over a big retro "Family Feud"
+  const t = content.title, m = t.match(/^(.*?(?:christmas|xmas|holiday)\S*)\s+(.+)$/i);
   const top = m ? m[1] : "", main = m ? m[2] : t;
   const h = $("#gameTitle");
   h.setAttribute("aria-label", t);
@@ -1028,7 +1138,7 @@ document.querySelectorAll(".fam").forEach(el => el.addEventListener("click", asy
 
 /* ---------------- final scores ---------------- */
 function openOverlay(html){ $("#ov").innerHTML = html; $("#overlay").hidden = false; if (document.activeElement) document.activeElement.blur(); }
-function closeOverlay(){ $("#overlay").hidden = true; $("#ov").innerHTML = ""; }
+function closeOverlay(){ $("#overlay").hidden = true; $("#overlay").classList.remove("party"); $("#ov").innerHTML = ""; }
 function showFinal(){
   const ranked = state.teams.slice().sort((a,b) => b.score - a.score), top = ranked[0].score;
   const winners = ranked.filter(t => t.score === top).map(t => t.name);
@@ -1051,6 +1161,7 @@ $("#ov").addEventListener("click", e => {
   else if (b.dataset.o === "new") newGame(true);
   else if (b.dataset.o === "undo") undo();
   else if (b.dataset.o === "more") advanceRound();
+  else if (b.dataset.o === "fmback") goFast();
   else if (b.dataset.o === "final") showFinal();
   else stopSounds();
 });
@@ -1058,16 +1169,34 @@ $("#ov").addEventListener("click", e => {
 /* ---------------- fast money ---------------- */
 const norm = s => String(s || "").toLowerCase().replace(/&/g," and ").replace(/[^a-z0-9 ]/g,"").replace(/^(a|an|the|some) /,"").replace(/\s+/g," ").trim();
 const forms = s => [s, s.replace(/s$/,""), s.replace(/es$/,""), s.replace(/ies$/,"y")];
-function lookup(text, answers){
-  const t = norm(text); if (!t) return 0;
-  for (const ans of answers){
-    for (const alias of ans.a.split("/").map(norm).filter(Boolean)){
+// which survey answer (index) a typed answer matches, or -1
+function lookupIdx(text, answers){
+  const t = norm(text); if (!t) return -1;
+  for (let k = 0; k < answers.length; k++){
+    for (const alias of answers[k].a.split("/").map(norm).filter(Boolean)){
       const fa = forms(alias);
-      if (forms(t).some(x => fa.includes(x))) return ans.pts;
-      if ((alias.length >= 4 && t.includes(alias)) || (t.length >= 4 && alias.includes(t)) || (alias.length >= 3 && t.startsWith(alias))) return ans.pts;
+      if (forms(t).some(x => fa.includes(x))) return k;
+      if ((alias.length >= 4 && t.includes(alias)) || (t.length >= 4 && alias.includes(t)) || (alias.length >= 3 && t.startsWith(alias))) return k;
     }
   }
-  return 0;
+  return -1;
+}
+function lookup(text, answers){ const k = lookupIdx(text, answers); return k < 0 ? 0 : answers[k].pts; }
+// Player 2 may not repeat Player 1's answer (same words, or the same survey answer)
+function isDup(q){
+  const a = state.fm.p[0][q].text, b = state.fm.p[1][q].text;
+  if (!norm(a) || !norm(b) || norm(a) === "—" ) return false;
+  const fa = forms(norm(a));
+  if (forms(norm(b)).some(x => fa.includes(x))) return true;
+  const ans = content.fastMoney[q].answers, ia = lookupIdx(a, ans);
+  return ia >= 0 && ia === lookupIdx(b, ans);
+}
+function markDups(){
+  for (let q = 0; q < 5; q++){
+    const inp = document.querySelector(`#fmHost input[data-p="1"][data-q="${q}"]`); if (!inp) continue;
+    const d = isDup(q) && !state.fm.p[1][q].shown, warn = inp.parentElement.querySelector(".fm-dup");
+    inp.classList.toggle("dup", d); warn.hidden = !d;
+  }
 }
 const fmPts = (p,q) => { const c = state.fm.p[p][q]; return c.ov !== null ? c.ov : lookup(c.text, content.fastMoney[q].answers); };
 const fmTotal = () => [0,1].reduce((s,p) => s + state.fm.p[p].reduce((s2,c,q) => s2 + (c.shown ? fmPts(p,q) : 0), 0), 0);
@@ -1089,10 +1218,13 @@ function renderFast(full){
   $("#fmWin").innerHTML = total >= 200 ? `<div class="fm-win">🎉 ${total} points! They win Fast Money! 🎉</div>` : "";
   if (full){
     $("#fmHost").innerHTML = content.fastMoney.map((f,q) => `
-      <div class="fm-q"><span class="qt">${q+1}. ${esc(f.q) || "<em>(no question written)</em>"}</span>
-        ${[0,1].map(p => `<span class="fm-in">
-          <input data-p="${p}" data-q="${q}" placeholder="Player ${p+1} answer" value="${esc(fm.p[p][q].text)}" aria-label="Player ${p+1} answer to question ${q+1}">
+      <div class="fm-q ${q === (fm.qi ?? -1) ? "cur" : ""}"><span class="qt ${q > (fm.qi ?? -1) ? "locked" : ""}">${q+1}. ${q > (fm.qi ?? -1) ? "🔒 Not asked yet" : (esc(f.q) || "<em>(no question written)</em>")}</span>
+        ${[0,1].map(p => p === 0 && fm.hide1
+          ? `<span class="fm-in"><span class="fm-hidden">🙈 Player 1's answer hidden</span></span>`
+          : `<span class="fm-in">
+          <input data-p="${p}" data-q="${q}" placeholder="Player ${p+1} answer" value="${esc(fm.p[p][q].text)}" aria-label="Player ${p+1} answer to question ${q+1}" autocomplete="off">
           <button class="btn ${fm.p[p][q].shown ? "" : "gold"}" data-fm="reveal" data-p="${p}" data-q="${q}">${fm.p[p][q].shown ? "Hide" : "Reveal"}</button>
+          ${p === 1 ? `<span class="fm-dup" hidden>⚠ Same as Player 1: ask for another answer</span>` : ""}
         </span>`).join("")}
       </div>`).join("");
   } else {
@@ -1101,7 +1233,126 @@ function renderFast(full){
       btn.textContent = s ? "Hide" : "Reveal"; btn.classList.toggle("gold", !s);
     });
   }
+  markDups();
+  renderFmQ();
 }
+function renderFmQ(){
+  const fm = state.fm, pl = fm.player || 0, qi = fm.qi ?? -1, box = $("#fmQ");
+  const dots = `<span class="fm-dots">${[0,1,2,3,4].map(k => `<i class="${k <= qi ? "on" : ""} ${k === qi ? "cur" : ""}"></i>`).join("")}</span>`;
+  const back = (qi >= 0 || pl === 1) ? `<button class="btn ghost" data-fm="qback">◀ Back</button>` : "";
+  if (qi < 0){
+    box.innerHTML = `<span class="ph-tag">Player ${pl + 1}</span>
+      <div class="fm-qtext wait">${pl === 0 ? "Ready for Player 1?" : "Bring in Player 2!"}</div>${dots}
+      <span class="ph-btns">${back}<button class="btn gold" data-fm="qnext">▶ Show question 1<kbd>→</kbd></button></span>`;
+    return;
+  }
+  const q = content.fastMoney[qi];
+  const nextBtn = qi < 4
+    ? `<button class="btn gold" data-fm="qnext">Next question ▶<kbd>→</kbd></button>`
+    : pl === 0 ? `<button class="btn gold" data-fm="qnext">✓ Player 1 done: Player 2's turn ▶</button>`
+               : `<button class="btn gold" data-fm="finish">🏁 Show the result</button>`;
+  box.innerHTML = `<span class="ph-tag">Player ${pl + 1} · Question ${qi + 1} of 5</span>
+    <div class="fm-qtext">${esc(q.q) || "(no question written)"}</div>${dots}
+    <span class="ph-btns">${back}${nextBtn}</span>`;
+}
+function fmFocus(){
+  const fm = state.fm; if ((fm.qi ?? -1) < 0) return;
+  const i = document.querySelector(`#fmHost input[data-p="${fm.player || 0}"][data-q="${fm.qi}"]`);
+  if (i) i.focus({ preventScroll: true });
+}
+function fmNext(){
+  const fm = state.fm; if (fm.qi == null) fm.qi = -1; if (fm.player == null) fm.player = 0;
+  if (fm.qi < 4) fm.qi++;
+  else if (fm.player === 0){ fm.player = 1; fm.qi = -1; stopTimer(); $("#fmTimer").textContent = "0:35";
+    if (!fm.hide1){ fm.hide1 = true; toast("🙈 Player 1's answers hidden for Player 2's turn"); } }
+  else return;
+  saveState(); renderFast(true); fmFocus();
+}
+function fmBack(){
+  const fm = state.fm;
+  if ((fm.qi ?? -1) >= 0) fm.qi--;
+  else if (fm.player === 1){ fm.player = 0; fm.qi = 4; }
+  else return;
+  saveState(); renderFast(true);
+}
+/* ---------------- Fast Money result screen ---------------- */
+const BONUS_SVG = `<svg class="win-img" viewBox="0 0 400 360" aria-hidden="true">
+  <defs>
+    <radialGradient id="wGlow"><stop offset="0" stop-color="#fff3c4" stop-opacity=".9"/><stop offset=".55" stop-color="#f6cd61" stop-opacity=".35"/><stop offset="1" stop-color="#f6cd61" stop-opacity="0"/></radialGradient>
+    <linearGradient id="wSack" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c27a"/><stop offset=".55" stop-color="#c98b3c"/><stop offset="1" stop-color="#8f5a22"/></linearGradient>
+    <linearGradient id="wCoin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset="1" stop-color="#d9a21b"/></linearGradient>
+  </defs>
+  <g class="win-rays">${Array.from({length:12}, (_,k) => `<rect x="196" y="-30" width="8" height="200" fill="#f6cd61" opacity=".22" transform="rotate(${k*30} 200 190)"/>`).join("")}</g>
+  <circle cx="200" cy="190" r="170" fill="url(#wGlow)"/>
+  ${[[70,95,-24],[318,85,20],[48,215,-8],[338,220,14],[110,40,10],[288,32,-14]].map(([x,y,r],k) => `<g class="win-bill" style="animation-delay:-${k*.4}s" transform="rotate(${r} ${x} ${y})">
+    <rect x="${x-34}" y="${y-17}" width="68" height="34" rx="4" fill="#3fa86a" stroke="#1f6b3f" stroke-width="2.5"/>
+    <rect x="${x-27}" y="${y-11}" width="54" height="22" rx="3" fill="none" stroke="#c8f0d6" stroke-width="1.5" opacity=".8"/>
+    <text x="${x}" y="${y+7}" text-anchor="middle" font-family="Rubik,Arial,sans-serif" font-weight="800" font-size="20" fill="#e9fff1">$</text></g>`).join("")}
+  <ellipse cx="200" cy="333" rx="118" ry="14" fill="rgba(0,0,0,.28)"/>
+  <path d="M128 160C86 205 84 318 200 330C316 318 314 205 272 160Z" fill="url(#wSack)" stroke="#6e4317" stroke-width="3"/>
+  <path d="M160 160Q200 140 240 160L232 128Q200 118 168 128Z" fill="#d9a65a" stroke="#6e4317" stroke-width="3"/>
+  <path d="M168 128L148 88L185 110L200 76L215 110L252 88L232 128Z" fill="#e8b96c" stroke="#6e4317" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="158" y="128" width="84" height="16" rx="7" fill="#c41f34" stroke="#7d1620" stroke-width="2"/>
+  <path d="M200 136C176 112 150 120 158 138C164 152 186 146 200 136Z" fill="#e23b48" stroke="#7d1620" stroke-width="2"/>
+  <path d="M200 136C224 112 250 120 242 138C236 152 214 146 200 136Z" fill="#e23b48" stroke="#7d1620" stroke-width="2"/>
+  <path d="M195 140L182 176L194 170L200 182L203 141ZM205 140L218 176L206 170L200 182Z" fill="#c41f34" stroke="#7d1620" stroke-width="1.5"/>
+  <circle cx="200" cy="136" r="7" fill="#b51b2d" stroke="#7d1620" stroke-width="2"/>
+  <path d="M212 126q10-14 26-12q-6 12-26 12z" fill="#17784b"/><path d="M188 126q-10-14-26-12q6 12 26 12z" fill="#1f8a4c"/>
+  <circle cx="200" cy="124" r="4" fill="#e23b48"/><circle cx="207" cy="121" r="3.5" fill="#d7263d"/>
+  <text x="200" y="278" text-anchor="middle" font-family="Rubik,Arial,sans-serif" font-weight="800" font-size="104" fill="#f6cd61" stroke="#6e4317" stroke-width="4" paint-order="stroke">$</text>
+  ${[[92,300],[130,322],[268,318],[306,296],[322,326],[78,328]].map(([x,y],k) => `<g><ellipse cx="${x}" cy="${y}" rx="17" ry="17" fill="url(#wCoin)" stroke="#a67412" stroke-width="2.5"/>
+    <text x="${x}" y="${y+6}" text-anchor="middle" font-family="Rubik,Arial,sans-serif" font-weight="800" font-size="17" fill="#a67412">$</text></g>`).join("")}
+  ${[[60,150,20],[345,150,16],[150,62,14],[255,58,18],[30,280,12],[372,282,12]].map(([x,y,f],k) => `<text class="win-spark" style="animation-delay:-${k*.35}s" x="${x}" y="${y}" font-size="${f}" fill="#fff6cf" text-anchor="middle">✦</text>`).join("")}
+</svg>`;
+const GIFT_SVG = `<svg class="win-img small" viewBox="0 0 200 200" aria-hidden="true">
+  <rect x="38" y="82" width="124" height="96" rx="8" fill="#c41f34" stroke="#7d1620" stroke-width="3"/>
+  <rect x="30" y="64" width="140" height="28" rx="6" fill="#e23b48" stroke="#7d1620" stroke-width="3"/>
+  <rect x="91" y="64" width="18" height="114" fill="#17784b"/>
+  <path d="M100 64C78 34 52 44 62 60C70 72 92 68 100 64ZM100 64C122 34 148 44 138 60C130 72 108 68 100 64Z" fill="#1f8a4c" stroke="#0b4a28" stroke-width="2.5"/>
+  <circle cx="100" cy="64" r="8" fill="#17784b" stroke="#0b4a28" stroke-width="2"/>
+</svg>`;
+function confettiHTML(n = 110){
+  const cols = ["#f6cd61","#e23b48","#17d17a","#ffffff","#6fd3ff"];
+  return `<div class="confetti" aria-hidden="true">${Array.from({length:n}, () => {
+    const w = 6 + Math.random()*7;
+    return `<i style="left:${(Math.random()*100).toFixed(1)}%;width:${w.toFixed(0)}px;height:${(w*1.6).toFixed(0)}px;background:${cols[Math.floor(Math.random()*cols.length)]};animation-duration:${(2.8 + Math.random()*2.6).toFixed(2)}s;animation-delay:-${(Math.random()*5).toFixed(2)}s;--sway:${(Math.random()*120 - 60).toFixed(0)}px"></i>`;
+  }).join("")}</div>`;
+}
+function showFmResult(){
+  const total = fmTotal(), won = total >= 200;
+  const fam = state.teams.slice().sort((a,b) => b.score - a.score)[0];
+  const festive = /christmas|xmas|holiday/i.test(content.title);
+  if (won){
+    openOverlay(`${confettiHTML()}
+      <div class="win-wrap">
+        ${BONUS_SVG}
+        <div class="big-title win-title">Bonus money!</div>
+        <div class="win-fam">🎉 ${esc(fam.name)} win Fast Money! 🎉</div>
+        <div class="sub">${total} points${festive ? " · Merry Christmas!" : ""}</div>
+        <div class="ov-actions">
+          <button class="btn" data-o="fmback">↩ Back to Fast Money</button>
+          <button class="btn primary" data-o="new">🎁 Play again</button>
+        </div>
+      </div>`);
+    $("#overlay").classList.add("party");
+    sfx.win(); setTimeout(() => sfx.win(), 650); setTimeout(() => sfx.ding(), 1300);
+  } else {
+    openOverlay(`
+      <div class="win-wrap">
+        ${GIFT_SVG}
+        <div class="big-title win-title">So close!</div>
+        <div class="win-fam">${esc(fam.name)} scored ${total} points</div>
+        <div class="sub">Just ${200 - total} short of 200${festive ? " · Merry Christmas!" : " · Thanks for playing!"}</div>
+        <div class="ov-actions">
+          <button class="btn" data-o="fmback">↩ Back to Fast Money</button>
+          <button class="btn primary" data-o="new">🎁 Play again</button>
+        </div>
+      </div>`);
+    $("#overlay").classList.remove("party");
+    sfx.buzz();
+  }
+}
+
 function stopTimer(){ if (timer){ clearInterval(timer); timer = null; } }
 function startTimer(sec){
   stopTimer();
@@ -1112,18 +1363,33 @@ function startTimer(sec){
 $("#fast").addEventListener("click", async e => {
   const b = e.target.closest("[data-fm]"); if (!b) return;
   const a = b.dataset.fm, p = +b.dataset.p, q = +b.dataset.q;
-  if (a === "t20") startTimer(20);
-  else if (a === "t25") startTimer(25);
+  if (a === "t30") startTimer(30);
+  else if (a === "t35"){
+    if (!state.fm.hide1){ state.fm.hide1 = true; saveState(); renderFast(true); toast("🙈 Player 1's answers hidden for Player 2's turn"); }
+    startTimer(35);
+  }
   else if (a === "tstop") stopTimer();
   else if (a === "dup") sfx.buzz();
-  else if (a === "hide"){ state.fm.hide1 = !state.fm.hide1; saveState(); renderFast(false); }
-  else if (a === "reset"){ if (await ask("Clear all Fast Money answers?", "Clear")){ stopTimer(); $("#fmTimer").textContent = "0:20"; state.fm = freshFM(); saveState(); renderFast(true); } }
+  else if (a === "hide"){ state.fm.hide1 = !state.fm.hide1; saveState(); renderFast(true); }
+  else if (a === "qnext") fmNext();
+  else if (a === "finish"){ stopTimer(); showFmResult(); }
+  else if (a === "qback") fmBack();
+  else if (a === "reset"){ if (await ask("Clear all Fast Money answers?", "Clear")){ stopTimer(); $("#fmTimer").textContent = "0:30"; state.fm = freshFM(); saveState(); renderFast(true); } }
   else if (a === "reveal"){
     const c = state.fm.p[p][q];
+    if (!c.shown && p === 1 && isDup(q)){
+      sfx.buzz(); toast("🔁 Duplicate! Player 2 needs a different answer");
+      const inp = document.querySelector(`#fmHost input[data-p="1"][data-q="${q}"]`);
+      if (inp){ inp.select(); inp.focus(); }
+      return;
+    }
     c.shown = !c.shown;
     if (c.shown){ if (!c.text.trim()) c.text = "—"; fmPts(p,q) > 0 ? sfx.ding() : sfx.buzz(); }
     saveState(); renderFast(false);
-    if (fmTotal() >= 200 && c.shown) setTimeout(sfx.win, 500);
+    if (c.shown && fmTotal() >= 200 && !state.fm.celebrated){   // crossing 200: celebrate!
+      state.fm.celebrated = true; saveState(); stopTimer();
+      setTimeout(() => { if ($("#fast").classList.contains("active")) showFmResult(); }, 1600);
+    }
   }
   else if (a === "pts"){
     const c = state.fm.p[p][q]; if (!c.shown) return;
@@ -1137,7 +1403,14 @@ $("#fmHost").addEventListener("input", e => {
   const i = e.target.closest("input[data-p]"); if (!i) return;
   const c = state.fm.p[+i.dataset.p][+i.dataset.q];
   c.text = i.value; c.ov = null; saveState();
-  if (c.shown) renderFast(false);
+  if (c.shown) renderFast(false); else markDups();
+});
+document.addEventListener("keydown", e => {
+  if (!state || !$("#fast").classList.contains("active") || !$("#dlg").hidden) return;
+  const tg = e.target;
+  if (tg && tg.closest && tg.closest("input,textarea,select")) return;
+  if (e.key === "ArrowRight"){ e.preventDefault(); fmNext(); }
+  else if (e.key === "ArrowLeft"){ e.preventDefault(); fmBack(); }
 });
 $("#fmHost").addEventListener("keydown", e => {
   const i = e.target.closest("input[data-p]");
@@ -1256,7 +1529,7 @@ function readAnswers(card, key){
   return [...as].map((a,i) => ({ a: a.value.trim(), pts: parseInt(ps[i].value, 10) || 0 })).filter(x => x.a);
 }
 function collectEditor(){
-  draft.title = $("#edTitle").value.trim() || "Practice Family Feud";
+  draft.title = $("#edTitle").value.trim() || "Christmas Family Feud";
   draft.rounds = [...document.querySelectorAll(".ed-round")].map(c => ({ q: c.querySelector(".edQ").value.trim(), mult: +c.querySelector(".edM").value, answers: readAnswers(c, "r") }));
   draft.fastMoney = [...document.querySelectorAll(".ed-fm")].map(c => ({ q: c.querySelector(".edQ").value.trim(), answers: readAnswers(c, "f") }));
 }
@@ -1320,6 +1593,12 @@ document.addEventListener("keydown", e => {
 
 /* ---------------- wiring ---------------- */
 $("#btnStart").addEventListener("click", startGame);
+$("#btnClearNames").addEventListener("click", () => {
+  ["#nameA","#nameB","#playersA","#playersB"].forEach(id => { $(id).value = ""; });
+  store.del(KEY_SETUP);
+  toast("Names cleared");
+  $("#nameA").focus();
+});
 $("#btnIntro").addEventListener("click", () => { gestured = true; intro.playing ? stopIntro() : startIntro(true); });
 $("#btnResume").addEventListener("click", () => state.view === "fast" ? goFast() : goGame());
 $("#btnEdit").addEventListener("click", openEditor);
